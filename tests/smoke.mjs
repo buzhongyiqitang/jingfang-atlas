@@ -44,7 +44,14 @@ async function save() {
   const [download] = await Promise.all([page.waitForEvent('download'),click('.head-save')]);
   assert.match(download.suggestedFilename(),/\.jfgraph$/);
   const buffer = await readFile(await download.path());
+  // 未修改的工程本来就没有圆点，必须等到 close 回调完成才可发出下一次打开命令。
+  await page.evaluate(() => {
+    window.downloadConfirmed = new Promise(resolve => {
+      document.querySelector('#aux[open]').addEventListener('close', () => resolve(true), {once:true});
+    });
+  });
   await click('#accept');
+  await page.evaluate(() => window.downloadConfirmed);
   await page.waitForFunction(() => !document.querySelector('#docName').textContent.includes('●'));
   return buffer;
 }
