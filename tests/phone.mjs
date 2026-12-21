@@ -40,6 +40,7 @@ async function checkBridge(){
     window.JingfangAndroid={save(id,name,data){window.saveRequest={id,name,data:JSON.parse(data)}}};
   });
   await a.goto(app);await a.waitForSelector('body[data-ready=true]');
+  await a.tap('#readingTools');
   await a.fill('#query','3');await a.tap('#hits [data-hit="3"]');
   await a.tap('#inspector [data-tab="批注"]');await a.tap('#inspector [data-act=note]');
   await a.fill('#aux textarea','手机校订');
@@ -62,13 +63,33 @@ async function checkBridge(){
 try{
   await p.goto(file.href);await q('body[data-ready=true]').waitFor();
   for(const [w,h] of sizes){
-    await resize(w,h);await bounds('.app-head');await bounds('.modes');await bounds('.app-head [data-phone=sheet]');
+    await resize(w,h);
     const board=await bounds('#stage');assert(board.height>=h*.55,'画布高度不足');
-    if(w>h){const side=await bounds('#inspector');assert(side.x>=board.x+board.width-1&&side.y<board.y);assert(side.width>220)}
-    else{assert(await q('#inspector').isHidden());assert(board.width>=w-1)}
+    if(w>h){
+      assert(await q('.app-head').isHidden(),'横屏首次进入默认隐藏工具栏');
+      await bounds('#readingTools');await bounds('#sheetGrip');
+      const side=await bounds('#inspector');assert(side.x>=board.x+board.width-1&&side.y<=board.y);
+      assert(board.height>=h-1&&board.width>=w*.67&&side.width>=200,'横屏图面应占满高度并优先使用宽度');
+      await tap('#readingTools');await bounds('.app-head');await bounds('.modes');await bounds('.app-head [data-phone=sheet]');
+      await tap('#readingTools');await frames();
+    }else{assert(await q('#inspector').isHidden());assert(board.width>=w-1);await bounds('.modes')}
   }
   console.log('PASS 横屏左图右笺、竖屏整图、六种视口');
   await resize(844,390);await photo('overview');
+  const split=async (dx,cancel=false)=>{
+    const pt=await point('#sheetGrip');await touch('touchStart',pt);
+    for(let i=1;i<=6;i++)await touch('touchMove',{...pt,x:pt.x+dx*i/6});
+    await frames();await touch(cancel?'touchCancel':'touchEnd');await frames();
+  };
+  const initial=await bounds('#stage');await split(-96);
+  assert(Math.abs((await bounds('#stage')).width-initial.width+96)<3);
+  await split(65,true);assert(Math.abs((await bounds('#stage')).width-initial.width+96)<3);
+  await p.reload();await q('body[data-ready=true]').waitFor();await frames();
+  assert(Math.abs((await bounds('#stage')).width-initial.width+96)<3,'应保留用户调整的栏宽');
+  await split(96);await tap('#sheetGrip');await frames();assert((await bounds('#stage')).width>=843);
+  await tap('#sheetGrip');await frames();assert(Math.abs((await bounds('#stage')).width-initial.width)<3);
+  await split(155);assert(await q('#inspector').isHidden());await tap('#sheetGrip');await frames();
+  console.log('PASS 横屏大图、拖宽、取消、跨重启记忆与整栏收放',initial);
   const at=await point('#stage'),cam0=await camera();
   await touch('touchStart',at);
   for(let i=1;i<=8;i++)await touch('touchMove',{...at,x:at.x+10*i});
@@ -76,7 +97,7 @@ try{
   const cam1=await camera();const pinch=r=>[{...at,x:at.x-r},{...at,x:at.x+r,id:2}];
   await touch('touchStart',...pinch(38));for(const r of [45,60,75,90])await touch('touchMove',...pinch(r));await touch('touchEnd');await frames();
   assert.notEqual(await camera(),cam1);assert.equal(await q('dialog[open]').count(),0);
-  await tap('[data-phone=edit]');assert.equal(await q('.jf-stage').getAttribute('data-touch'),'edit');await tap('[data-phone=finish]');
+  await tap('#readingTools');await tap('[data-phone=edit]');assert.equal(await q('.jf-stage').getAttribute('data-touch'),'edit');await tap('[data-phone=finish]');
   assert.equal(await q('.jf-stage').getAttribute('data-touch'),'browse');
   await find(3);await tap('#inspector [data-tab="方解"]');
   const content=classic.nodes.find(n=>n.n===3).analysis;assert(content.length>10);assert.equal((await q('.commentary .prose').allTextContents()).join('\n\n'),content);
@@ -89,7 +110,9 @@ try{
   assert.equal(await graph.getAttribute('data-locked'),'true');
   await tap('.ln-node[data-id="162"]');await q('#inspector h1').filter({hasText:'大青龙汤'}).waitFor();
   assert.equal(await graph.getAttribute('data-center'),'205');assert.equal(await q('.ln-world').getAttribute('transform'),matrix);
-  await photo('chain');await tap('[data-view=orbit]');await tap('#lenses [data-act=spatial]');await bounds('.strata-canvas');await photo('orbit');
+  await tap('#readingTools');await frames();assert((await bounds('.ln-surface')).height>=389);await photo('chain');
+  await tap('#readingTools');await tap('[data-view=orbit]');await tap('#lenses [data-act=spatial]');await bounds('.strata-canvas');
+  await tap('#readingTools');await frames();assert((await bounds('.strata-canvas')).height>=389);await photo('orbit');await tap('#readingTools');
   await tap('[data-view=map]');await resize(390,844);await find(3);await bounds('#inspector');await tap('#inspector [data-tab="方解"]');await photo('portrait');
   await tap('.app-head [data-phone=sheet]');assert(await q('#inspector').isHidden());
   await resize(740,360);await tap('.openlib');await bounds('#catalogReader');await photo('reader');await closeDialog();

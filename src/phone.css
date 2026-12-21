@@ -101,3 +101,33 @@ html.phone.apk{--edge-l:0px;--edge-r:0px}
 }
 @media(max-width:350px){.phone .modes button{font-size:13px;padding-inline:2px}.phone .app-head [data-phone=sheet]{min-width:36px}}
 @media(max-height:370px){html.phone{--tap:39px;--phone-head:43px}.phone #inspector .sheet-head{min-height:42px}}
+
+/* 横屏：工具收起时图面直接占用整个工作区，控件不另占一行。 */
+html.phone:not(.p-narrow) #shell{position:relative}
+html.phone:not(.p-narrow) .app-head{padding-left:48px}
+.phone #readingTools{position:absolute;top:env(safe-area-inset-top,0px);left:var(--edge-l);z-index:16;min-width:44px;height:44px;padding:0 8px;gap:4px;color:#145a4a;touch-action:manipulation}
+.phone #readingTools[aria-expanded=true] .ico{transform:rotate(180deg)}
+.phone.book-mode #readingTools{top:calc(6px + env(safe-area-inset-top,0px));left:calc(6px + var(--edge-l));background:var(--white);border:1px solid #c0cdc1;border-radius:12px;box-shadow:0 2px 6px #183c3320;font-size:14px;font-weight:600}
+.phone.book-mode #shell{grid-template-rows:minmax(0,1fr)}
+.phone.book-mode #shell .app-head,.phone.book-mode #work #bar,.phone.book-mode #work #foot,.phone.book-mode #work #origins,.phone.book-mode #work .jf-lenses :is(.ln-bar,.ln-footer){display:none}
+.phone.book-mode #work .board{grid-template-rows:minmax(0,1fr)}
+.phone #sheetGrip{position:absolute;right:calc(var(--side) - 22px);top:50%;transform:translate(var(--shift,0px),-50%);z-index:12;width:44px;height:min(112px,48%);min-height:44px;padding:0;gap:4px;flex-direction:column;cursor:ew-resize;touch-action:none;background:none;user-select:none;-webkit-touch-callout:none}
+.phone #sheetGrip:before{content:'';position:absolute;inset:6px 13px;border:1px solid #b5c9bd;border-radius:10px;box-shadow:0 1px 4px #203c3626;background:var(--white)}
+.phone #sheetGrip i{position:relative;background:var(--jade);width:3px;height:18px;border-radius:4px}
+.phone #sheetGrip .ico{position:relative;stroke-width:2.5;color:#205b4c;width:16px}
+.phone #work.wide #sheetGrip{right:0}
+.phone #work.wide #sheetGrip .ico{transform:rotate(180deg)}
+.phone #sheetGrip.resizing{height:100%;border-radius:0;background:linear-gradient(to right,transparent 20px,var(--jade) 20px 23px,transparent 23px);will-change:transform}
+.phone #sheetGrip.resizing:before{inset:calc(50% - 44px) 12px}
+.phone #sheetGrip.resizing:after{content:attr(data-preview);position:absolute;right:34px;top:12px;padding:6px 12px;border-radius:8px;background:var(--ink);color:white}
+.phone #work.slim-sheet #inspector .atlas-totals{display:flex;flex-wrap:wrap;gap:4px 10px}
+.phone #work.slim-sheet #inspector .atlas-totals span{display:flex;flex-direction:column;align-items:center;flex:1}
+.phone #work.slim-sheet .library-tools{display:grid;grid-template-columns:1fr}
+.phone #work.slim-sheet #inspector .sheet-tabs{padding:0;gap:0}
+.phone #work.slim-sheet #inspector .sheet-tabs button{min-width:0;font-size:14px;padding:0 1px}
+.phone #work.slim-sheet #inspector .quick-row{flex-wrap:wrap}
+.phone #work.slim-sheet #inspector .quick-row button{white-space:normal}
+.phone #work.slim-sheet #inspector .title-row h1{font-size:18px}
+.phone #work.slim-sheet #inspector .sheet-content{padding-inline:15px 9px}
+.phone #work.slim-sheet #inspector .prose{line-height:1.65}
+@media(max-width:810px){html.phone:not(.p-narrow) #docName{display:none}html.phone:not(.p-narrow) .app-head .modes button{padding-inline:5px}}

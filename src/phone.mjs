@@ -1,4 +1,5 @@
-import {$,btn,flag,icon,esc} from './ink.mjs';
+import {$,btn,flag,icon} from './ink.mjs';
+import {readingSpace} from './readingSpace.mjs';
 
 // 安卓宿主和移动浏览器共用读图手势与工具栏。桌面上的窄窗口仍保留鼠标操作。
 export function phoneShell(host){
@@ -27,6 +28,7 @@ export function phoneShell(host){
   finder.insertAdjacentHTML('afterend',phoneBtn('cancelSearch','cross','','退出搜索'));
   work.insertAdjacentHTML('beforeend','<button type="button" class="sheet-shade" aria-label="回到图谱" data-phone="sheet"></button>');
   const toggleButton=head.querySelector('[data-phone=sheet]');
+  const space=readingSpace(work,head,side,host);
   let editing=false,visible=false,narrow,ime=false,baseHeight=0,oldWidth=0;
   function size(){
     const width=innerWidth,h=Math.round(Math.min(innerHeight,window.visualViewport?.height||innerHeight));
@@ -40,15 +42,17 @@ export function phoneShell(host){
     if(narrow!==next){
       const rotated=narrow!==undefined;narrow=next;visible=false;
       root.classList.toggle('p-narrow',narrow);
+      space.rotate(narrow);
       if(rotated&&document.body.dataset.ready==='true'){
         host.get().side=true;sync();
         requestAnimationFrame(()=>host.render(true));
       }
-    }
+    }else space.sync();
     if(ime&&document.activeElement?.closest('dialog'))requestAnimationFrame(()=>document.activeElement?.scrollIntoView({block:'nearest',inline:'nearest'}));
   }
   size();addEventListener('resize',size);window.visualViewport?.addEventListener('resize',size);
   function sync(){
+    space.sync();
     const s=host.get();
     const open=narrow?visible:s.side;
     toggleButton.setAttribute('aria-pressed',String(open));
@@ -60,16 +64,17 @@ export function phoneShell(host){
   function toggle(){
     const s=host.get();
     if(narrow){s.side=true;side.hidden=false;visible=!visible;sync();return}
-    s.side=!s.side;sync();work.classList.toggle('wide',!s.side);side.hidden=!s.side;
+    space.flip();sync();
     $('#unfold').hidden=true;
   }
-  function inspect(){if(narrow)visible=true;host.get().side=true;sync()}
+  function inspect(){if(narrow)visible=true;else space.reveal();host.get().side=true;sync()}
   function dismissSearch(){root.classList.remove('searching')}
   function returnToGraph(){visible=false;editing=false;dismissSearch();sync()}
   function controls(){
     const s=host.get(),tools=$('#extraTools'),foot=$('#foot');
     if(s.tool!=='select'&&!editing)editing=true;
     if(editing){
+      space.openTools();
       tools.insertAdjacentHTML('beforeend',phoneBtn('finish','check','完成','完成排图'));
     }else{
       tools.insertAdjacentHTML('beforeend',phoneBtn('edit','edit','排图','进入排图模式'));
@@ -136,6 +141,7 @@ export function phoneShell(host){
     if(!$('#hits').hidden||document.activeElement===query||root.classList.contains('searching')){host.closeSearch();dismissSearch();return 'handled'}
     if(narrow&&visible){toggle();return 'handled'}
     if(editing){setEdit(false);return 'handled'}
+    if(space.collapse())return 'handled';
     if(host.busy())return 'handled';
     if(!$('#goBack').disabled||host.get().view!=='map'){host.back();return 'handled'}
     return host.edited()?'dirty':'exit';

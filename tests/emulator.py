@@ -62,6 +62,18 @@ def app_search():
     capture('query')
     tap('搜索')
 
+def project_file():
+    listing = shell('find','/storage/emulated/0','-maxdepth','3','-type','f','2>/dev/null','||','true')
+    paths=[p for p in listing.splitlines() if 'jfgraph' in p.lower() or p.endswith('.bin')]
+    for path in paths:
+        if not path.startswith('/storage/emulated/0/') or '/Android/' in path: continue
+        raw=adb('exec-out','cat',shlex.quote(path))
+        if not raw.startswith(b'{') or not raw.rstrip().endswith(b'}'): continue
+        data=json.loads(raw)
+        assert len(data['catalog']['nodes'])==625 and sum(bool(r['analysis']) for r in data['catalog']['nodes'])==446
+        print('saved',path,len(raw))
+        return path.split('/')[-1]
+
 adb('wait-for-device',timeout=150)
 assert shell('getprop','ro.kernel.qemu')=='1' or shell('getprop','ro.boot.qemu')=='1'
 until(lambda:shell('getprop','sys.boot_completed')=='1',220)
@@ -72,29 +84,34 @@ shell('wm','density','420')
 print(adb('install','-r','dist/jingfang-atlas-1.1.0.apk',timeout=90).decode())
 print(shell('am','start','-W','-n',pkg+'/.MainActivity'))
 try:
-    until(lambda:locate('松墨画布'))
+    until(lambda:locate('展开工具栏'))
     capture('start')
+    grip=until(lambda:locate('左右拖动调整方笺宽度，点按收起'))
+    shell('input','swipe',str(grip[0]),str(grip[1]),str(grip[0]-200),str(grip[1]),'400')
+    until(lambda:locate('左右拖动调整方笺宽度，点按收起')[0]<grip[0]-100)
+    capture('wide-sheet')
+    tap('展开工具栏')
+    until(lambda:locate('松墨画布'))
     app_search()
     until(lambda:locate('方解'))
     tap('方解')
     until(lambda:locate('方解 · 整理稿'))
+    tap('收起工具栏')
+    until(lambda:locate('展开工具栏'))
     capture('explanation')
+    tap('展开工具栏')
     tap('保存工程')
     until(lambda:'documentsui' in shell('dumpsys','activity','activities').lower())
     save = until(lambda:locate('SAVE') or locate('Save') or locate('保存'))
+    capture('save')
     shell('input','tap',*map(str,save))
     until(lambda:locate('松墨画布'))
-    def exported():
-        path = shell('find','/sdcard/Download','-name',"'*.jfgraph*'").splitlines()
-        if not path: return None
-        raw=adb('exec-out','cat',shlex.quote(path[0]))
-        if not raw.endswith(b'}'): return None
-        data=json.loads(raw)
-        assert len(data['catalog']['nodes'])==625 and len([r for r in data['catalog']['nodes'] if r['analysis']])==446
-        return path[0].split('/')[-1]
-    name=until(exported)
+    print('Downloads',shell('ls','-la','/sdcard/Download'))
+    name=until(project_file,15)
     tap('方库与工程')
     tap('打开工程或导入备份')
+    until(lambda:'documentsui' in shell('dumpsys','activity','activities').lower())
+    capture('open')
     tap(name)
     until(lambda:locate('松墨画布'))
     until(lambda:locate('全库总图'))
