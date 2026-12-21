@@ -22,6 +22,10 @@
   font-synthesis: none;
 }
 .jf-stage text { dominant-baseline: central; letter-spacing: 0; text-rendering: geometricPrecision; }
+.jf-motion { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; background: var(--paper, #f8f6ef); }
+.jf-motion[hidden] { display: none; }
+/* Keep the SVG in its own cached layer under the opaque motion canvas. */
+.jf-stage.phone { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; will-change: transform,opacity; }
 .jf-stage [data-tone="jade"] { color: var(--jf-jade); }
 .jf-stage [data-tone="red"] { color: var(--jf-red); }
 .jf-stage [data-tone="blue"] { color: var(--jf-blue); }

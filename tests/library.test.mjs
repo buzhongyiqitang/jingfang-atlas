@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createProject} from '../domain/project.mjs';
-import {classic, seedBytes, seedDigest, seedName, seedProject, legacyDigest, previousDigest} from '../scripts/seed.mjs';
+import {classic, seedBytes, seedDigest, seedName, seedProject, legacyDigest, previousDigest, v100Catalog, v100Digest} from '../scripts/seed.mjs';
 import {createLibrary} from '../src/library.mjs';
 
 const open = async (project, data) => (await project.inspect(data)).commit();
 const create = name => ({type:'editSheet', n:null, patch:{name, eye:'方眼'}, note:'附注', level:2});
 const note = (n, text) => ({type:'note', n, text});
 globalThis.__JF_SEED_DIGEST__ = seedDigest;
+globalThis.__JF_V100_DIGEST__ = v100Digest;
 globalThis.__JF_V049_DIGEST__ = legacyDigest;
 globalThis.__JF_V052_DIGEST__ = previousDigest;
 const digest = catalog => createHash('sha256').update(JSON.stringify(catalog)).digest('hex');
@@ -17,8 +18,67 @@ test('发行工程与公开模板字节一致，旧模板摘要独立', () => {
   assert.equal(seedName, '经典经方库.jfgraph');
   assert.ok(seedBytes.equals(Buffer.from(JSON.stringify(seedProject))));
   assert.equal(digest(seedProject.catalog), seedDigest);
-  for (const hash of [seedDigest, legacyDigest, previousDigest]) assert.match(hash, /^[0-9a-f]{64}$/);
-  assert.equal(new Set([seedDigest, legacyDigest, previousDigest]).size, 3);
+  assert.equal(digest(v100Catalog), v100Digest);
+  const hashes = [seedDigest, v100Digest, legacyDigest, previousDigest];
+  for (const hash of hashes) assert.match(hash, /^[0-9a-f]{64}$/);
+  assert.equal(new Set(hashes).size, hashes.length);
+});
+
+test('1.0.0 公开工程只升级底本方解，个人方笺、批注、关系、方群、布局和日志原样保留', async () => {
+  const [own, added] = classic.nodes.filter(r => r.analysis);
+  const prior = createProject(v100Catalog);
+  prior.apply({type:'editSheet', n:own.n, patch:{analysis:'我的方解'}, note:'批注', level:2}, '个人校订');
+  prior.apply({type:'editSheet', n:added.n, patch:{name:'自定方名'}, note:'另一条批注', level:null});
+  const b = prior.apply(create('个人方'));
+  prior.apply({type:'editRelation', before:null, edge:{a:own.n,b,t:'加味',quote:'自拟依据',src:'手记'}});
+  prior.apply({type:'editComparison', before:{a:205,b:329}, edge:{a:205,b:329,t:'对照',quote:'对读',src:'手记'}});
+  prior.apply({type:'setGroups', settings:{entries:[{id:'group:1',label:'自选',ids:[own.n,b],deleted:false}],order:['group:1']}});
+  prior.apply({type:'moveMany', board:'user:1', look:'A', coords:{[own.n]:[12,-5]}});
+  prior.apply({type:'pointOffset', kind:'space', n:b, x:6, y:8});
+  const saved = {...prior.dump(), catalog:v100Catalog};
+  const p = await createLibrary(classic);
+  await open(p, structuredClone(saved));
+  assert.ok(p.hasClassic && !p.privateCatalog && !p.canUndo());
+  assert.deepEqual(p.dump(), {...saved, catalog:classic});
+  const rows = new Map(p.view().catalog.map(r => [r.n, r]));
+  assert.equal(p.source(own.n).analysis, own.analysis);
+  assert.equal(rows.get(own.n).analysis, '我的方解');
+  assert.equal(rows.get(added.n).analysis, added.analysis);
+  assert.equal(rows.get(added.n).name, '自定方名');
+  await open(p, p.dump());
+  assert.deepEqual(p.dump(), {...saved, catalog:classic});
+  p.classic().commit();
+  assert.deepEqual(p.dump(), seedProject);
+});
+
+test('独立编辑器先原样读 1.0.0，仅在确认新版公开模板后升级旧档', async () => {
+  const prior = createProject(v100Catalog);
+  prior.apply(note(3, '旧档'));
+  const saved = {...prior.dump(), catalog:v100Catalog};
+  const p = await createLibrary(null);
+  await p.inspect(seedProject);
+  await open(p, saved);
+  assert.ok(!p.privateCatalog && !p.generic);
+  assert.deepEqual(p.dump(), saved);
+  await open(p, seedProject);
+  p.fresh().commit();
+  await open(p, saved);
+  assert.deepEqual(p.dump(), {...saved, catalog:classic});
+});
+
+test('升级前须校验 1.0.0 的底本和人工引文，不能拿新增方解为旧档作证', async () => {
+  const {n:b,analysis:quote} = classic.nodes.find(r => r.analysis && !r.original.includes(r.analysis) && !r.root.includes(r.analysis));
+  const prior = createProject(v100Catalog);
+  const a = prior.apply(create('个人方'));
+  const saved = {...prior.dump(), catalog:v100Catalog};
+  const p = await createLibrary(classic);
+  const tampered = structuredClone(saved);
+  tampered.catalog.nodes[0].analysis = '未发布的方解';
+  await assert.rejects(p.inspect(tampered), /底本校验失败/);
+  saved.workspace.edges.push({a,b,t:'加味',quote,src:'手记',user:true});
+  await p.inspect({...saved, catalog:classic});
+  await assert.rejects(p.inspect(saved), /引文失效/);
+  assert.deepEqual(p.dump(), seedProject);
 });
 
 test('预检不缓存底本，只有确认后才能复原模板；异步校验期间固定输入快照', async () => {
@@ -39,9 +99,9 @@ test('预检不缓存底本，只有确认后才能复原模板；异步校验�
 });
 
 test('随档旧底本原样重开，不混用公开模板，也不猜测缺失底本', async t => {
-  // 两个合成底本共用版本号，以摘要而非版本号区分。仓库不携带历史发行数据。
+  // 让合成私有底本也与公开库共用版本号，确保只按摘要区分。
   const old = {
-    revision:'fixture', ids:[205,329], nodes:[{n:205,name:'甲'}, {n:329,name:'乙'}], edges:[],
+    revision:classic.revision, ids:[205,329], nodes:[{n:205,name:'甲'}, {n:329,name:'乙'}], edges:[],
     rules:{decisions:[],readings:[]},
   };
   const pair = {a:205,b:329,t:'对照',quote:'',src:''};

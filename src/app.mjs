@@ -23,6 +23,9 @@ import {loadCatalog,documents,connect} from '@host';
 import {searchIndex,typing,bindSearch} from './match.mjs';
 import {$,esc,icon,flag,btn,dot,shorten,split,no} from './ink.mjs';
 import {toast,confirm,openBox,alert,menu,evidence,inspection,types,kind,tint} from './panels.mjs';
+import {phoneShell} from './phone.mjs';
+import './phone.css';
+import './phone-dialogs.css';
 
 async function boot(){
   const project=await createLibrary(await loadCatalog());
@@ -32,6 +35,10 @@ async function boot(){
   const inspected=()=>s.view==='chain'&&s.preview!=null&&lib.has(s.preview)?s.preview:s.active;
   const s=defaults();let v,lib,onMap,stage,lenses,docs,reader,families=[],anchors=[],categories=[],extent=0;
   const input=$('#query'),hits=$('#hits'),drawer=$('#inspector'),canvas=$('#stage');
+  const mobile=phoneShell({get:()=>s,back:()=>trail.length?back():returnToMap(),cancel:()=>stage.cancel(),
+    render:fit=>render(fit),closeSearch:()=>endSearch(),edited:()=>docs?.dirty,busy:()=>docs?.busy,
+    menu:(list,el)=>menuAt(list,el),action:(key,el)=>actions[key]?.(el),
+    current:()=>inspected(),context,help:body=>openBox('触控与阅读',body),toast});
   const family=()=>families.find(g=>g.id===s.scope&&g.kind==='lineage');
   const scopeGroup=()=>families.find(g=>g.id===s.scope)||categories.find(g=>g.id===s.scope);
   const inScope=n=>s.scope==='workspace'?onMap.has(n):s.scope==='library'?lib.has(n):!!scopeGroup()?.ids.includes(n);
@@ -136,7 +143,7 @@ async function boot(){
     s.selected=s.active==null?[]:[s.active];
     s.hideLone=false;s.hideNames=false;s.excluded=[];s.focus=false;s.tab='方笺';s.side=true;s.tool='select';s.showZones=true;
     if(s.view==='chain'&&s.active==null)s.view='map';
-    sheetId=null;render(true);docs.changed(false);
+    mobile.returnToGraph();sheetId=null;render(true);docs.changed(false);
   }
   document.addEventListener('change',e=>{
     if(e.target.matches('[data-wiring]')){remember();s.lines=e.target.value;s.focus=false;render(false);docs.changed(false);return}
@@ -205,11 +212,12 @@ async function boot(){
   }
   function sheet(){
     const n=inspected(),id=s.view+'-'+n+'-'+s.tab+'-'+s.scope;
+    mobile.sync(n);
     const pos=id===sheetId?pagePosition():null;sheetId=id;
     if(n==null){drawer.innerHTML=overview(v,directory.groups,recent,s.view==='map',project.hasClassic);putPosition(pos);return}
     if(recent[0]!==n){const i=recent.indexOf(n);if(i!==-1)recent.splice(i,1);recent.unshift(n);recent.length=Math.min(recent.length,8)}
     const group=s.view==='chain'?null:scopeGroup();
-    drawer.innerHTML=inspection({...s,active:n},{...v,zones:s.view==='map'?board().zones:[]},lib);
+    drawer.innerHTML=inspection({...s,active:n},{...v,publicEdition:!project.generic&&!project.privateCatalog,zones:s.view==='map'?board().zones:[]},lib);
     const pane=drawer.querySelector('.sheet-content');
     if(s.tab==='关系'){
       const extra=membership(sourceGroups,group,n,lib,directory.groups);
@@ -246,6 +254,7 @@ async function boot(){
     const multi=$('#multi');multi.hidden=s.selected.length<2;
     if(!multi.hidden)multi.innerHTML=`<b>${s.selected.length} 方</b>${btn('zoneNew','zone','圈为区域','圈为区域  Ctrl+G',' class="primary"')}${split}${btn('alignX','alignX','','竖向对齐')}${btn('alignY','alignY','','横向对齐')}${btn('spaceX','spaceX','','水平等距')}${btn('spaceY','spaceY','','垂直等距')}${split}${btn('review','check','复核')}${btn('deselect','cross','','取消选择')}`;
     if(s.view==='map')zoomLabel(stage.camera().s);
+    mobile.controls();
   }
   function render(fit=false){
     const map=s.view==='map';
@@ -257,7 +266,7 @@ async function boot(){
     sheet();
     if(map){
       controls(data);canvas.classList.toggle('label-off',s.hideNames);
-      const shown=stage.render({...s,reviewed:v.reviewed,...data},{fit});stageScope=s.scope;
+      const shown=stage.render({...s,phone:mobile.enabled,touchEdit:mobile.editing,sceneVersion:v,reviewed:v.reviewed,...data},{fit});stageScope=s.scope;
       if(data.panorama)$('#counts').textContent=`${data.visible.length} 方 · 显示 ${shown} / ${data.layoutEdges.length} 线`;
       zoomLabel(stage.camera().s);
     }
@@ -293,7 +302,7 @@ async function boot(){
       }else trail.length=0;
     }
     if(view==='chain')chainSession++;
-    stage.cancel();s.view=view;s.preview=null;s.tool='select';s.tab='方笺';s.focus=false;
+    stage.cancel();mobile.returnToGraph();s.view=view;s.preview=null;s.tool='select';s.tab='方笺';s.focus=false;
     if(view==='map'&&scopeGroup()?.kind==='category'){
       const g=families.find(g=>g.kind==='lineage'&&g.root===scopeGroup().root&&g.ids.includes(s.active));
       s.scope=g?.id||'library';
@@ -303,6 +312,7 @@ async function boot(){
   function reset(prefs){
     const menuRoot=$('#menu');menuRoot.hidden=true;menuRoot.replaceChildren();menuRoot.onclick=menuRoot.onkeydown=null;
     endSearch();hits.replaceChildren();stage.cancel();Object.assign(s,defaults());extent=0;trail.length=recent.length=0;sheetId=null;
+    mobile.returnToGraph();
     if(project.generic)s.lines='all';
     if(typeof prefs.scope==='string')s.scope=prefs.scope.startsWith('class:')?'library':prefs.scope;if(prefs.mode==='B')s.mode='B';
     if(Number.isInteger(prefs.active)){s.active=prefs.active;s.selected=[prefs.active]}
@@ -331,12 +341,12 @@ async function boot(){
     if(!inScope(n)||scopeGroup()?.kind==='category'){s.scope='library';extent=0;fit=true}
     if(extent&&family()?.levels.get(n)>extent){extent=0;fit=true}
     if(members().has(n))s.showZones=false;
-    sheetId=null;s.side=true;s.view='map';render(fit);stage.center(n,highlight?1.24:.9);docs.changed(false);
+    sheetId=null;s.side=true;s.view='map';mobile.inspect();render(fit);stage.center(n,highlight?1.24:.9);docs.changed(false);
     if(highlight)canvas.querySelector('.node.active')?.classList.add('search-located');
   }
-  function select(selected,active){
+  function select(selected,active,quiet=false){
     if(selected.length<=1&&(active!==s.active||s.tab!=='方笺'||!s.side))remember();
-    if(selected.length===1){s.side=true;sheetId=null}
+    if(selected.length===1){if(!mobile.enabled||!mobile.editing&&!quiet){s.side=true;mobile.inspect()}sheetId=null}
     s.selected=selected;s.active=active??selected[0]??(s.scope==='library'?null:s.active);s.tab='方笺';if(!selected.length)s.focus=false;
     render(false);docs.changed(false);
   }
@@ -525,10 +535,10 @@ async function boot(){
     if(id)return menu(manageZone(id),x,y);
     if(!n)return menu([['在此新建方剂',()=>edit(null,world),'add','N'],['查找方剂',()=>input.focus(),'search','Ctrl+F'],['新建关系',()=>editRelation({lib,save:saveRelation}),'link'],null,['查看全图',resize,'fit','Ctrl+0'],['撤销编辑',actions.undo,'undo','Ctrl+Z',!project.canUndo()],['重做编辑',actions.redo,'redo','Ctrl+Y',!project.canRedo()]],x,y);
     if(!lib.has(n))return;
-    if(s.view==='map'&&!s.selected.includes(n))select([n],n);
+    if(s.view==='map'&&!s.selected.includes(n))select([n],n,true);
     const items=[name(n),['编辑方笺',()=>edit(n),'edit','F2'],['调整星轨层级',()=>edit(n,null,'level'),'orbit'],['编辑批注',()=>noteFor(n),'note'],null,
       ['添加上游',()=>associate(n,true),'link','Alt+↑'],['添加下游',()=>associate(n,false),'link','Alt+↓'],['添加对照',()=>addComparison(n),'group'],
-      ['关系与依据',()=>{if(s.view==='map')select([n],n);else if(n!==inspected())lenses.inspect(n);s.tab='关系';sheet()},'book']];
+      ['关系与依据',()=>{if(s.view==='map')select([n],n);else if(n!==inspected())lenses.inspect(n);mobile.inspect();s.tab='关系';sheet()},'book']];
     items.push(['整理所属方群',()=>organize((directory.groups.find(g=>g.id===s.scope)||directory.groups.find(g=>g.ids.includes(n)))?.editId,n),'group']);
     if(s.view==='map')items.splice(2,0,['调整方名位置',()=>adjustLabel(n),'select','Alt + 拖动']);
     if(s.view==='orbit')items.splice(3,0,['调整星轨位置',()=>adjustPoint(n),'focus']);
@@ -595,18 +605,20 @@ async function boot(){
     file:el=>menuAt([
       ['新建空白库',docs.fresh,'add',__JF_WEB__?'':'Ctrl+N'],
       ['打开工程或导入备份',()=>docs.open(),'file','Ctrl+O'],
-      __JF_WEB__?['离线版保存说明',docs.guide,'help']:['从文件导入旧版草稿副本…',docs.legacyDraft,'drive'],
+      __JF_WEB__?['保存与打开说明',docs.guide,'help']:['从文件导入旧版草稿副本…',docs.legacyDraft,'drive'],
       ['打开经典经方库',docs.classic,'book'],null,
-      [__JF_WEB__?'下载工程 (.jfgraph)':'保存工程',()=>docs.save(),'save','Ctrl+S'],
+      [__JF_WEB__&&!mobile.native?'下载工程 (.jfgraph)':'保存工程',()=>docs.save(),'save','Ctrl+S'],
       ...(__JF_WEB__?[]:[['另存为…',()=>docs.save(true),'save','Ctrl+Shift+S']]),
-      [__JF_WEB__?'下载 JSON 备份':'导出工作区备份',docs.export,'drive'],null,
+      [__JF_WEB__&&!mobile.native?'下载 JSON 备份':'导出工作区备份',docs.export,'drive'],null,
+      ...(mobile.enabled?[['全库校核',()=>actions.catalog(),'book'],['触控与阅读',()=>mobile.guide(),'help'],null]:[]),
       ['修改工程名',()=>openBox('修改工程名',`<label>工程名<input type="text" name="name" maxlength="72" required value="${esc(docs.name)}"></label>`,'确认','',({name})=>{if(!name.trim())throw Error('请填写工程名');docs.renamed(name.trim())}),'edit'],
       ['操作记录',actions.history,'history'],
       ...(!__JF_WEB__&&docs.recent.length?[null,'最近打开',...docs.recent.map((p,i)=>[p.split(/[\\/]/).pop(),()=>docs.open(i),'file','',false,p])]:[])
     ],el),
     openLibrary:()=>docs.open(),classic:()=>docs.classic(),blank:()=>docs.fresh(),organize:()=>organize(),
     save:()=>docs.save(),catalog:()=>reader.open(inspected()),undo:()=>travel(false),redo:()=>travel(true),
-    sidebar:()=>{s.side=!s.side;render(true);docs.changed(false)},
+    sidebar:()=>{if(mobile.enabled)return mobile.toggle();s.side=!s.side;render(true);docs.changed(false)},
+    explain:()=>edit(inspected(),null,'analysis'),
     back,
     editTools:el=>menuAt([['新建方剂',actions.create,'add','N'],['编辑当前方',actions.update,'edit','F2',!s.active],['调整星轨层级',actions.level,'orbit','',!s.active],['新建关系',()=>editRelation({lib,from:s.active,save:saveRelation}),'link'],['连线',actions.link,'link','L'],['管理区域',()=>actions.zones(el),'zone','›'],[s.snap?'关闭吸附':'开启吸附',actions.snap,'snap'],null,['撤销编辑',actions.undo,'undo','Ctrl+Z',!project.canUndo()],['重做编辑',actions.redo,'redo','Ctrl+Y',!project.canRedo()],['修改记录',actions.history,'history'],['重置当前排布',()=>change({type:'reset',look:s.mode},undefined,true),'undo']],el),
     zones:el=>menuAt(zoneItems(),el),
@@ -646,6 +658,7 @@ async function boot(){
   for(const k of ['alignX','alignY','spaceX','spaceY'])actions[k]=()=>align(k);
   stage=mountStage(canvas,{select,move,labelPin:pinLabel,compare:viewComparison,link:(a,b)=>v.allEdges.some(e=>e.a===a&&e.b===b)?editEdge(a,b):editRelation({lib,from:a,to:b,save:saveRelation}),linkNew:(a,where)=>associate(a,false,null,where),edit,create:p=>edit(null,p),edge:edgeBox,editEdge,zone,context,zoom:zoomLabel,status:tip,district:openDistrict,beforeFit:remember});
   function selectInOrbit(n){
+    mobile.inspect();
     if(n!==s.active||s.tab!=='方笺')remember();
     if(!inScope(n)){s.scope='library';extent=0}
     if(extent&&family()?.levels.get(n)>extent)extent=0;
@@ -657,6 +670,7 @@ async function boot(){
   actions.addCurrent=()=>editOnMap(inspected());
   function preview(n){
     if(s.view!=='chain'||(n!=null&&!lib.has(n)))return;
+    mobile.inspect();
     s.preview=n===s.active?null:n;s.side=true;s.tab='方笺';sheetId=null;
     $('#work').classList.remove('wide');drawer.hidden=false;$('#unfold').hidden=true;
     sheet();
@@ -686,7 +700,7 @@ async function boot(){
   function hideHits(){hits.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')}
   function endSearch(){input.value='';matches=[];term='';idx=shown=0;marked=null;live.reset();hideHits();input.blur()}
   function chooseHit(n){
-    endSearch();
+    endSearch();mobile.dismissSearch();mobile.inspect();
     if(s.view!=='map'){lenses.locate(n);return}
     reveal(n,true,true,true);canvas.focus({preventScroll:true});
   }

@@ -10,16 +10,16 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("方剂图谱")]
 [assembly: AssemblyProduct("方剂图谱")]
 [assembly: AssemblyDescription("本地经方研读与谱系校订工具")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace JingFang
 {
     internal static class Program
     {
-        internal const string AppVersion = "V1.0.0";
+        internal const string AppVersion = "V1.1.0";
         internal const string Title = "方剂图谱 · " + AppVersion;
         internal const string SelfCheck = "self-check";
         const string Loader = "WebView2Loader.dll";

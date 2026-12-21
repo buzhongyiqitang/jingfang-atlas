@@ -19,7 +19,7 @@ async function start(file) {
   page.on('request',r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
   await page.goto(new URL(file,dist).href);
   await page.locator('body[data-ready=true]').waitFor();
-  assert.match(await page.title(),/方剂图谱.*1\.0\.0/);
+  assert.match(await page.title(),/方剂图谱.*1\.1\.0/);
   return page;
 }
 

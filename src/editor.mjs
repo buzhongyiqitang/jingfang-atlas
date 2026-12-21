@@ -56,11 +56,12 @@ function editor(kind,title,body,action,reset){
   function show(focus,save){
     form.onsubmit=e=>{e.preventDefault();commit(save)};
     const input=form.elements.namedItem(focus)||form.querySelector('input');
-    input.autofocus=true;
+    const phone=document.documentElement.classList.contains('phone');
+    input.autofocus=!phone;
     panel.setAttribute('aria-labelledby','formTitle');
     panel.showModal();
-    input.focus();
-    input.scrollIntoView({block:'nearest'});
+    if(!phone||input.tagName==='SELECT')input.focus();
+    if(!phone||kind==='sheet')input.scrollIntoView({block:'nearest'});
   }
   return {form,show};
 }
@@ -146,6 +147,7 @@ function picker(input,rows,lookup,selected){
     list.innerHTML=matches.map(r=>`<div id="${list.id}-${r.n}" role="option" data-n="${r.n}"><small>${no(r.n)}</small><span>${esc(r.name)}</span></div>`).join('')||'<p>未找到匹配的方剂</p>';
     list.hidden=false;list.scrollTop=0;
     input.setAttribute('aria-expanded','true');
+    if(document.documentElement.classList.contains('phone'))input.scrollIntoView({block:'start',inline:'nearest'});
   }
   input.onfocus=()=>input.select();
   input.onclick=()=>{if(list.hidden)search()};

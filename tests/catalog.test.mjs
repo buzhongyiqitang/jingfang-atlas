@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classic, seedProject} from '../scripts/seed.mjs';
+import {readFileSync} from 'node:fs';
+import {classic, seedProject, v100Catalog} from '../scripts/seed.mjs';
 import {applyRelationEdits, createProject} from '../domain/project.mjs';
 import {effectiveEdges} from '../audit/core/relations.mjs';
 import {buildChain, indexEdges} from '../lenses/diagrams.mjs';
@@ -9,6 +10,15 @@ import {isStep, keyOf} from '../lenses/generation.mjs';
 const {nodes, edges, comparisons, collections, collectionSections} = classic;
 const names = new Map(nodes.map(r => [r.n, r.name]));
 const numeric = (a,b) => a-b;
+
+test('1.1.0 按方号补入方解；留空方及其余底本内容与 1.0.0 逐字一致', () => {
+  const analyses = JSON.parse(readFileSync(new URL('../data/explanations.json', import.meta.url), 'utf8'));
+  assert.ok(Object.keys(analyses).length > 0);
+  assert.equal(nodes.filter(r => r.analysis).length, Object.keys(analyses).length);
+  for (const {n,analysis} of nodes) assert.equal(analysis, analyses[n]?.trim() ?? '', `方解 ${n}`);
+  const original = {...classic, nodes:nodes.map(r => ({...r, analysis:''}))};
+  assert.equal(JSON.stringify(original), JSON.stringify(v100Catalog));
+});
 
 test('公开底本直接给出有效关系，无重复、悬空、内部定位或待叠加规则', () => {
   assert.deepEqual([nodes.length,names.size,edges.length,comparisons.length,collections.length], [625,625,1074,39,18]);

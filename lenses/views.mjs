@@ -1,5 +1,5 @@
 import { buildChain, buildOrbit, cap, indexEdges, orbitPath, relationInfo, shorten, withFlatOffsets } from './diagrams.mjs';
-import { bindContext, mountViewport } from './viewport.mjs';
+import { mountViewport } from './viewport.mjs';
 import './views.css';
 import { mountStrata } from '../strata/strata.mjs';
 import { generations, filterLinks, isStep, keyOf, shortLevel, levelTitle, rankTitle, orbitStyle } from './generation.mjs';
@@ -99,11 +99,21 @@ function chainWire({ edge, d, long, relation }, prefix, clickable, context) {
     ${clickable || context ? wireHit(d) : ''}</g>`;
 }
 
-function columnHead(col, state) {
+function columnHead(col, state, phone) {
   const { k, x, ids, full, available } = col;
   const direct = Math.abs(k) === 1, side = k < 0 ? '上游' : '下游';
   const label = !k ? '本方' : direct ? `直接${side}` : `${side} ${Math.abs(k)} 步`;
   const count = !k ? '当前中心' : !full ? '暂无记录' : direct ? `${full} 方` : `${ids.length} / ${full} 方`;
+  if (phone) {
+    const expandable = !direct && available > cap;
+    const open = state.expanded.has(k);
+    const text = expandable ? `${count} · ${open ? '收起' : '展开'}` : ids.length < full ? '先展开相邻列' : count;
+    const action = expandable ? `class="ln-expand" role="button" tabindex="0" data-expand="${k}" aria-expanded="${open}" aria-label="${label}，${text}"` : '';
+    return `<g transform="translate(${x} 0)" text-anchor="middle"><g data-heading ${action}>
+      ${expandable ? '<rect x="-71" width="142" height="54" rx="6" fill="transparent"/>' : ''}
+      <text class="ln-column" y="21" ${!k ? 'style="fill:var(--ln-accent)"' : ''}>${label}</text>
+      <text ${expandable ? '' : 'class="ln-cap"'} y="43">${text}</text></g></g>`;
+  }
   let hint = '';
   if (!direct && available > cap) {
     const expanded = state.expanded.has(k);
@@ -120,11 +130,11 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
   const root = host.ownerDocument.createElement('div');
   root.className = 'jf-lenses';
   root.innerHTML = `<div class="ln-bar" role="group" aria-label="图谱阅读工具">
-      <div class="ln-first">${button('exit', '返回画布')}${button('lock', '锁定中心', 'hidden')}<strong class="ln-title"></strong><span class="ln-count"></span></div>
-      <div class="ln-filters"></div></div>
+      <div class="ln-first">${button('exit', '<span>返回画布</span>', 'aria-label="返回画布" title="返回画布"')}${button('lock', '<span>锁定中心</span>', 'hidden aria-label="锁定中心"')}<strong class="ln-title"></strong><span class="ln-count"></span></div>
+      <div class="ln-filters"></div><div class="ln-switch"></div></div>
     <div class="ln-levels"></div>
     <div class="ln-surface"><svg class="ln-graph" role="group"><defs>${definitions(prefix)}</defs><g class="ln-world"></g></svg><div class="ln-empty" role="status"></div><div class="ln-strata" hidden></div></div>
-    <div class="ln-footer"><div class="ln-legend"></div><div class="ln-comparisons" role="group" aria-label="本方的并列对照，不计代次"></div><span class="ln-hint"></span>
+    <div class="ln-footer"><div class="ln-belt"><div class="ln-legend"></div><div class="ln-comparisons" role="group" aria-label="本方的并列对照，不计代次"></div><span class="ln-hint"></span></div>
       <div class="ln-tools">${tool('out', '缩小')}<button type="button" data-act="actual" title="原大显示并定位当前方" aria-label="原大显示并定位当前方">100%</button>${tool('in', '放大')}${tool('fit', '适应画布')}</div>
     </div>`;
   host.replaceChildren(root);
@@ -132,9 +142,11 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
   const surface = find('.ln-surface'), world = find('.ln-world'), title = find('.ln-title');
   const filters = find('.ln-filters'), levels = find('.ln-levels'), empty = find('.ln-empty');
   const comparisons = find('.ln-comparisons');
+  const belt = find('.ln-belt'), toggle = find('.ln-switch');
+  const isPhone = () => root.ownerDocument.documentElement.classList.contains('phone');
+  let phone = isPhone();
   const lock = find('[data-act="lock"]');
-  const viewport = mountViewport(surface, world, find('[data-act="actual"]'), activate);
-  bindContext(find('.ln-graph'), context, e => {
+  const viewport = mountViewport(surface, world, find('[data-act="actual"]'), activate, context, e => {
     const node = e.target.closest('[data-id]');
     if (node) return { n: +node.dataset.id };
     const wire = e.target.closest('.ln-connection')?.querySelector('.ln-wire');
@@ -143,21 +155,70 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
   let kind, model, names, visible, active, star, graph, orbitKey, libraryId, generic = false, flatKey;
   const layouts = new Map();
   const state = { up: 2, down: 2, locked: true, preview: null, orbitGlobal: false, history: [], expanded: new Set(), skip: false, focus: false, level: 'all', masked: false, spatial: false, hand: false, spread: 1 };
-  let spatial, tierData, edgeMode='main', pathCache=new Map(), flatStar;
+  let spatial, tierData, edgeMode='main', pathCache=new Map(), flatStar, flatScene;
   let reenter = false;
-  const visibility = new MutationObserver(() => { if (host.hidden) { reenter = true; spatial?.suspend(); } });
+  const visibility = new MutationObserver(() => { if (host.hidden) { reenter = true; viewport.enabled(false); spatial?.suspend(); } });
   visibility.observe(host, { attributes: true, attributeFilter: ['hidden'] });
 
-  function edgePath(edge, d, gradient = '', dim = false, long = false) {
+  function edgePath(edge, d) {
     const { a, b, t } = edge;
     const { label, ink, arrow } = relationInfo(edge, names);
     const role=tierData.roles.get(keyOf(edge));
     const style=role?orbitStyle(role):{ink,arrow,dashed:!arrow};
-    const strong=a===active||b===active;
-    const stroke=gradient?`url(#${gradient})`:`var(--ln-${style.ink})`;
     const marker=style.arrow?` marker-end="url(#${prefix}-${style.ink})"`:'';
-    const opacity=dim?.12:strong?.92:style.secondary?.28:gradient?.83:role==='基础参照'?.55:.67;
-    return `<g class="ln-connection"><title>${escape(label)}</title><path class="ln-wire${role==='基础参照'?' ln-reference':''}" data-from="${a}" data-to="${b}" data-type="${escape(t)}" data-role="${escape(role)}" ${long?'data-skip="true"':''} d="${d}" stroke="${stroke}" stroke-width="${strong?2.25:1.65}" opacity="${opacity}" ${style.dashed?'stroke-dasharray="7 6"':''}${marker}/>${context?wireHit(d):''}</g>`;
+    const opacity=style.secondary?.28:role==='基础参照'?.55:.67;
+    return `<g class="ln-connection"><title>${escape(label)}</title><path class="ln-wire${role==='基础参照'?' ln-reference':''}" data-from="${a}" data-to="${b}" data-type="${escape(t)}" data-role="${escape(role)}" d="${d}" stroke="var(--ln-${style.ink})" stroke-width="1.65" opacity="${opacity}" ${style.dashed?'stroke-dasharray="7 6"':''}${marker}/>${context?wireHit(d):''}</g>`;
+  }
+
+  function makeFlatScene(points, edges, rings, totalByLevel) {
+    const paths = edges.map(e => {
+      const key=keyOf(e),p=points.get(e.a),q=points.get(e.b);
+      let d=pathCache.get(key);
+      if(!d){
+        // 全库图会反复选方，路径只按排布计算，避免每次点选都进行全图绕障。
+        if(star.points.size>180){
+          const dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1;
+          const bx=(p.x+q.x)/2-dy*.06,by=(p.y+q.y)/2+dx*.06;
+          d=`M${p.x+dx*(p.r+4)/len} ${p.y+dy*(p.r+4)/len}Q${bx} ${by} ${q.x-dx*(q.r+5)/len} ${q.y-dy*(q.r+5)/len}`;
+        }else d=orbitPath(p,q,flatStar.points,null);
+        pathCache.set(key,d);
+      }
+      return edgePath(e,d);
+    }).join('');
+    const stars = [...points.values()].map(p => starNode(p, names.get(p.n), false, false, model.localFamily)).join('');
+    world.innerHTML = orbitBackground(star, rings, totalByLevel) + paths + stars;
+    const nodes = new Map([...world.querySelectorAll('.ln-node')].map(el=>[+el.dataset.id,el]));
+    const wires = [...world.querySelectorAll('.ln-wire')];
+    return { layout:flatStar, level:state.level, nodes, wires, edges, trace:indexEdges(edges) };
+  }
+
+  // 同一排布只保留一组 SVG。切到立体时隐藏平面；点选只替换原、新两枚星标。
+  function updateFlat(points, edges, rings, totals, focus) {
+    if (flatScene?.layout !== flatStar || flatScene.level !== state.level || flatScene.nodes.size !== points.size
+        || flatScene.edges.length !== edges.length || edges.some((e,i)=>e!==flatScene.edges[i])
+        || [...points.keys()].some(n=>!flatScene.nodes.has(n))) {
+      flatScene = makeFlatScene(points, edges, rings, totals);
+    }
+    const scene = flatScene;
+    if (scene.active === active && scene.focus === focus) return;
+    const up = focus && scene.trace.walk(active, true), down = focus && scene.trace.walk(active, false);
+    for (const [n, el] of scene.nodes) {
+      const faded = !!focus && n!==active && !up.depth.has(n) && !down.depth.has(n);
+      if (scene.active !== active && (n === active || n === scene.active)) {
+        el.insertAdjacentHTML('afterend',starNode(points.get(n), names.get(n), n===active, faded, model.localFamily));
+        const next = el.nextElementSibling;
+        el.remove();
+        scene.nodes.set(n,next);
+        if (n===active) world.append(next);
+      } else el.classList.toggle('ln-dim', faded);
+    }
+    edges.forEach((e,i)=>{
+      const wire=scene.wires[i];
+      wire.classList.toggle('ln-bright',e.a===active||e.b===active);
+      wire.classList.toggle('ln-faded',!!focus && !up.links.has(e) && !down.links.has(e));
+    });
+    scene.active = active;
+    scene.focus = focus;
   }
 
   function drawOrbit(reset, moved) {
@@ -167,46 +228,27 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
     const points = new Map(list.map(p => [p.n, p]));
     const selected = points.get(active);
     const rings = star.rings.filter(r => state.level === 'all' || r.level <= +state.level);
-    const focus = selected && state.focus;
+    const focus = !!selected && state.focus;
     const sourceLinks=model.localFamily?graph.edges:filterLinks(graph.edges,tierData.roles,edgeMode,active).filter(e=>!state.masked||isStep(e));
     const edges = sourceLinks.filter(e => points.has(e.a) && points.has(e.b));
-    const trace = focus && indexEdges(edges);
-    const up = focus && trace.walk(active, true), down = focus && trace.walk(active, false);
-    const faded = n => focus && n !== active && !up.depth.has(n) && !down.depth.has(n);
-    const dim = e => focus && !up.links.has(e) && !down.links.has(e);
-    if (focus) edges.sort((a, b) => Number(dim(b)) - Number(dim(a)));
-    const paths = state.spatial ? '' : edges.map(e => {
-      const key=keyOf(e),p=points.get(e.a),q=points.get(e.b);
-      let d=pathCache.get(key);
-      if(!d){
-        // 全库图会反复选方，路径只按排布计算，避免每次点选都进行全图绕障。
-        if(star.points.size>180){
-          const dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1;
-          const bx=(p.x+q.x)/2-dy*.06,by=(p.y+q.y)/2+dx*.06;
-          d=`M${p.x+dx*(p.r+4)/len} ${p.y+dy*(p.r+4)/len}Q${bx} ${by} ${q.x-dx*(q.r+5)/len} ${q.y-dy*(q.r+5)/len}`;
-        }else d=orbitPath(p,q,layout.points,null);
-        pathCache.set(key,d);
-      }
-      return edgePath(e,d,'',dim(e));
-    }).join('');
-    const stars = state.spatial ? '' : list.sort((a, b) => Number(a.n === active) - Number(b.n === active))
-      .map(p => starNode(p, names.get(p.n), p.n === active, faded(p.n),model.localFamily)).join('');
     const totalByLevel=new Map(), manualByLevel=new Map();
     for(const p of list){
       totalByLevel.set(p.level,(totalByLevel.get(p.level)||0)+1);
       if(p.manual&&!model.localFamily)manualByLevel.set(p.level,(manualByLevel.get(p.level)||0)+1);
     }
-    if (state.spatial) world.replaceChildren();
-    else world.innerHTML = orbitBackground(star, rings, totalByLevel) + paths + stars;
+    if (!state.spatial) updateFlat(points, edges, rings, totalByLevel, focus);
+    else if (flatScene?.layout !== flatStar) { flatScene = null; world.replaceChildren(); }
     empty.textContent = list.length || state.spatial ? '' : '当前范围内没有方剂';
     title.textContent = state.spatial?'立体星轨':'平面星轨';
     find('.ln-count').textContent = `${points.size} 方 · ${edges.length} 线`;
     const options = star.rings.map(r => option(r.level, r.level ? `至第 ${r.level+1} 层` : '仅第 1 层', String(r.level) === state.level));
+    const changeMode=button('spatial',phone ? (state.spatial?'平面':'立体') : (state.spatial?'返回平面':'立体分层'),`aria-pressed="${state.spatial}" title="切换平面星轨与可旋转的三维视图"`);
+    toggle.innerHTML=phone?changeMode:'';
     filters.innerHTML = (model.scopeControls || button('orbitRange', state.orbitGlobal?'切回工作区':'查看全库',`aria-pressed="${state.orbitGlobal}"`))
       + (model.localFamily?'':`<select data-depth="level" aria-label="星轨层数" ${options.length ? '' : 'disabled'}>${option('all','全部层级',state.level==='all')}${options.join('')}</select>`
       + `<select data-depth="links" aria-label="选择关系范围">${[['main',state.masked||generic?'演化主线':'演化主线＋方干参照'],['local','主线＋本方拆解'],['all','全部关系']].map(([v,t])=>option(v,t,edgeMode===v)).join('')}</select>`)
       + button('focus', focus?'取消高亮':'高亮源流',`aria-pressed="${!!focus}" ${selected?'':'disabled'}`)
-      + button('spatial',state.spatial?'返回平面':'立体分层',`aria-pressed="${state.spatial}" title="切换平面星轨与可旋转的三维视图"`);
+      + (phone?'':changeMode);
     const keys=[...rings.map(r=>r.level),-2,-1].filter(k=>totalByLevel.has(k));
     const note=model.localFamily?'方群按距主方的最短步数排列，不使用手动层级':manualByLevel.size?'方形标记为手动设层':'';
     levels.innerHTML=(state.spatial?'':keys.map(k=>{
@@ -215,21 +257,23 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
     }).join(''))+(note?`<small>${note}</small>`:'');
     const maskLabel=state.masked?'显示方干线':'隐藏方干线';
     const controls=state.spatial
-      ? button('hand',state.hand?'退出手形':'手形平移',`aria-pressed="${state.hand}" title="${state.hand?'退出手形，恢复旋转和点选':'左键拖动平移整张星图'}"`)
+      ? button('hand',phone?(state.hand?'旋转':'平移'):state.hand?'退出手形':'手形平移',`aria-pressed="${state.hand}" title="${state.hand?'退出手形，恢复旋转和点选':'拖动平移整张星图'}"`)
         +button('top','俯视')+`<label class="ln-spread">层距 <input data-spread type="range" min="0.55" max="2" step="0.05" value="${state.spread}" aria-label="立体层间距"></label>`
       : '';
     find('.ln-legend').innerHTML=button('guide',model.localFamily?'归族依据':'分层依据')+(model.localFamily?'':button('mask',maskLabel,`aria-pressed="${state.masked}"`))+controls+orbitLegend(edges,tierData.roles);
-    const gesture = state.hand ? '左键拖动平移 · 滚轮缩放' : '左键拖动旋转 · 右键平移 · 滚轮缩放';
+    const gesture = phone ? `单指${state.hand?'平移':'旋转'} · 双指缩放或平移` : state.hand ? '左键拖动平移 · 滚轮缩放' : '左键拖动旋转 · 右键平移 · 滚轮缩放';
     find('.ln-hint').textContent = state.spatial ? gesture : selected ? (model.localFamily?branchName(selected.level):rankTitle(selected)) : '';
     if (state.spatial) {
       spatial ??= mountStrata(find('.ln-strata'), { select: n => go(n), status, context });
-      spatial.render({ star, names, edges: graph.edges, displayEdges:sourceLinks, visible, active, focus: state.focus, masked: state.masked, level: state.level, pan: state.hand, localFamily:model.localFamily, offsets:model.offsets }, { fit: reset });
-      find('[data-act="actual"]').textContent = '重置视角';
+      spatial.render({ star, names, edges: graph.edges, displayEdges:sourceLinks, visible, active, focus: state.focus, masked: state.masked, level: state.level, pan: state.hand, localFamily:model.localFamily, offsets:model.offsets }, { fit: reset, belt:phone?belt:null });
+      find('[data-act="actual"]').textContent = phone?'重置':'重置视角';
       return;
     }
-    const b = world.getBBox();
-    const bounds = b.width && b.height ? { x: b.x-14, y: b.y-10, w: b.width+28, h: b.height+20 } : { x: 0, y: 0, w: star.w, h: star.h };
-    viewport.place({ ...bounds, center: selected }, reset, moved);
+    if (!flatScene.bounds || reset) {
+      const b = world.getBBox();
+      flatScene.bounds = b.width && b.height ? { x: b.x-14, y: b.y-10, w: b.width+28, h: b.height+20 } : { x: 0, y: 0, w: star.w, h: star.h };
+    }
+    viewport.place({ ...flatScene.bounds, center: selected, phone }, reset, moved);
   }
 
   function showLock() {
@@ -265,26 +309,27 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
   }
 
   function drawChain(reset) {
-    const chain = buildChain(graph, names, active, state);
+    const chain = buildChain(graph, names, active, { ...state, compact:phone });
     const { columns, width, height, points, paths, skipCount, bottom } = chain;
     const center = points.get(active);
-    const head = columns.map(col => columnHead(col, state)).join('');
+    const head = columns.map(col => columnHead(col, state, phone)).join('');
     const split = columns.slice(0, -1).map(({ x, w }) => `M${x+w/2} 12V${height-30}`).join('');
     const lines = paths.map(path => chainWire(path, prefix, chainEdge, context)).join('');
     const nodes = [...points.values()].map(p => chainNode(p, names.get(p.n))).join('');
     const note = points.size > 1 ? '' : `<text class="ln-column" text-anchor="middle" x="${center.x}" y="${center.y+76}">尚无上下游记录</text>`;
-    const mask = `<rect width="${width}" height="108" fill="var(--ln-paper)"/><path d="M0 108H${width}" stroke="var(--ln-line)"/>`;
+    const headHeight = phone ? 54 : 108;
+    const mask = `<g data-mask><rect width="${width}" height="${headHeight}" fill="var(--ln-paper)"/><path d="M0 ${headHeight}H${width}" stroke="var(--ln-line)"/></g>`;
     world.innerHTML = `<path d="${split}" stroke="var(--ln-line)" stroke-dasharray="2 9"/>` + lines + nodes + note + `<g class="ln-head">${mask}${head}</g>`;
-    title.textContent = `${names.get(active)} · 演化链`;
+    title.textContent = phone ? names.get(active) : `${names.get(active)} · 演化链`;
     title.title = title.textContent;
     root.dataset.center = active;
     find('.ln-count').textContent = '';
     levels.replaceChildren();
     const select = (key, text) => `<select data-depth="${key}" aria-label="${text}步数">${[1, 2, 3].map(d => option(d, `${text} ${d} 步`, d === state[key])).join('')}</select>`;
-    filters.innerHTML = (state.history.length ? button('prev', '上一方', `title="返回${escape(names.get(state.history.at(-1)))}"`) : '') + select('up', '上游') + select('down', '下游')
+    filters.innerHTML = (state.history.length ? button('prev', phone?'':'上一方', `aria-label="上一方" title="返回${escape(names.get(state.history.at(-1)))}"`) : '') + select('up', '上游') + select('down', '下游')
       + (skipCount ? button('skip', `${state.skip ? '收起' : '显示'}旁线 ${skipCount}`, `aria-pressed="${state.skip}" title="同列或跨列的间接关系"`) : '')
-      + button('sheet', '本方详情', `title="查看中心方：${escape(names.get(active))}"`)
-      + button('recenter', '以此方为中心');
+      + button('sheet', phone?'详情':'本方详情', `title="查看中心方：${escape(names.get(active))}"`)
+      + button('recenter', phone?'换中心':'以此方为中心');
     find('.ln-legend').innerHTML = chainLegend;
     showLock();
     // 返回或收起分支后，右栏不能继续编辑一首图上已无法点读的方。
@@ -293,7 +338,7 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
       preview?.(active);
     }
     showPreview(state.preview);
-    viewport.place({ x: 0, y: 0, w: width, h: bottom, center, head: find('.ln-head') }, reset, false);
+    viewport.place({ x: 0, y: 0, w: width, h: bottom, center, head: find('.ln-head'), phone }, reset, false);
   }
 
   function showComparisons() {
@@ -327,6 +372,11 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
     const data = root.contains(focus) && focus.matches(':focus-visible') && focus.dataset;
     empty.textContent = '';
     const layered = kind === 'orbit' && state.spatial;
+    if (root.dataset.spatial !== String(layered)) belt.scrollLeft = 0;
+    phone = isPhone();
+    if (phone && levels.parentNode !== belt) belt.prepend(levels);
+    if (!phone && levels.parentNode !== root) root.insertBefore(levels, surface);
+    if (kind !== 'orbit') { toggle.replaceChildren(); flatScene = null; }
     root.dataset.spatial = String(layered);
     find('.ln-strata').hidden = !layered;
     find('.ln-graph').style.display = layered?'none':'';
@@ -402,8 +452,16 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
     out: () => state.spatial && kind === 'orbit' ? spatial.zoom(1 / 1.24) : viewport.zoom(1 / 1.24),
     fit: () => state.spatial && kind === 'orbit' ? spatial.fit() : viewport.fit(),
     actual: () => state.spatial && kind === 'orbit' ? spatial.reset() : viewport.actualSize(),
-    spatial: () => { state.spatial = !state.spatial; state.hand = false; draw(state.spatial); },
-    hand: () => { state.hand = !state.hand; draw(false); },
+    spatial: () => { state.spatial = !state.spatial; state.hand = false; draw(state.spatial, true); },
+    hand: () => {
+      state.hand = !state.hand;
+      if (!phone) { draw(false); return; }
+      spatial.setPanMode(state.hand);
+      const control = find('[data-act="hand"]');
+      control.setAttribute('aria-pressed', String(state.hand));
+      control.title = state.hand ? '恢复单指旋转' : '拖动平移整张星图';
+      control.lastChild.textContent = state.hand ? '旋转' : '平移';
+    },
     guide:()=>guide?.(),
     orbitRange: () => { state.orbitGlobal = !state.orbitGlobal; state.level = 'all'; state.focus = false;
       const first = model.visible?.[0] ?? model.nodes[0]?.n;
@@ -471,6 +529,7 @@ export function mountLenses(host, { go, chainGo, preview, chainEdge, compare, de
     root.dataset.lens = kind;
     names = new Map(next.catalog.map(node => [node.n, node.name]));
     if (entering) {
+      filters.scrollLeft = belt.scrollLeft = 0;
       state.locked = true;
       state.focus = false;
       state.masked = false;

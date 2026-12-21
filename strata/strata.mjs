@@ -49,7 +49,7 @@ export function mountStrata(host, { select, status, context }) {
       if (canvas.height !== bh) canvas.height = bh;
       ctx.setTransform(bw / w, 0, 0, bh / h, 0, 0);
       const halfW = layers.offsetWidth / 2, halfH = layers.offsetHeight / 2;
-      const occupied = { x: layers.offsetLeft + halfW, y: layers.offsetTop + halfH, w: halfW + 3, h: halfH + 3 };
+      const occupied = camera.compact ? null : { x: layers.offsetLeft + halfW, y: layers.offsetTop + halfH, w: halfW + 3, h: halfH + 3 };
       grid = paint(ctx, scene, camera, w, h, keyboard ?? hover, occupied, measures);
       const frame=cameraFrame(scene.layers,w,h,camera);
       for(const [level,title] of headings){
@@ -152,8 +152,11 @@ export function mountStrata(host, { select, status, context }) {
     refresh();
     fit();
   }
-  function render(data, { fit: resize = false } = {}) {
+  function render(data, { fit: resize = false, belt = null } = {}) {
     if (destroyed) return;
+    camera.compact = !!belt;
+    if (belt && layers.parentNode !== belt) belt.prepend(layers);
+    if (!belt && layers.parentNode !== root) root.insertBefore(layers, keys);
     const key = data.edges.map(e => `${e.a}:${e.b}`).join(',');
     if (model?.star !== data.star || key !== graphKey) {
       plan = arrange(data);hero=null;over(undefined);keyboard=undefined;
@@ -172,7 +175,7 @@ export function mountStrata(host, { select, status, context }) {
     root.addEventListener(type, e => e.stopPropagation());
   }
   if (!context) canvas.oncontextmenu = e => e.preventDefault();
-  bindContext(canvas, context, e => {
+  const hold = bindContext(canvas, context, e => {
     if (paused || !scene) return;
     const n = pointAt(e);
     if (n != null && scene.points.get(n)?.visible) return { n };
@@ -208,7 +211,8 @@ export function mountStrata(host, { select, status, context }) {
   function setPanMode(on) {
     if (canvas.dataset.pan === String(on)) return;
     canvas.dataset.pan = String(on);
-    canvas.setAttribute('aria-label', on
+    canvas.setAttribute('aria-label', camera.compact
+      ? `立体星轨，单指${on?'平移':'旋转'}，双指平移和缩放，轻触选方，长按菜单` : on
       ? '立体星轨，左键拖动平移，滚轮缩放，退出手形后可旋转和选方'
       : '立体星轨，左键拖动旋转，单击选方，右键或 Shift 加左键拖动平移，滚轮缩放');
     over(undefined);
@@ -226,8 +230,10 @@ export function mountStrata(host, { select, status, context }) {
     pointers.set(e.pointerId, p);
     if (pointers.size === 1) {
       const pan = canvas.dataset.pan === 'true' || e.button !== 0 || e.shiftKey;
-      drag = { ...p, pan, hit: pan ? null : pointAt(e), moved: false };
-    } else drag.moved = true;
+      const touch = e.pointerType === 'touch';
+      drag = { ...p, pan, hit: pan && !touch ? null : pointAt(e), moved: false, slop: touch ? 8 : 5 };
+      hold.start(e);
+    } else { drag.moved = true; drag.pan = true; }
   };
   canvas.onpointermove = e => {
     if (paused) return;
@@ -240,14 +246,16 @@ export function mountStrata(host, { select, status, context }) {
       return;
     }
     const p = local(e);
-    if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 5) return;
+    if (hold.held(e) || (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < drag.slop)) return;
+    if (!drag.moved) hold.cancel();
     drag.moved = true;
     over(undefined);
     const dx = p.x - prev.x, dy = p.y - prev.y;
     if (pointers.size === 2) {
       const other = [...pointers.values()].find(v => v !== prev);
-      const distance = a => Math.max(1, Math.hypot(a.x - other.x, a.y - other.y));
-      zoom(distance(p) / distance(prev), (prev.x + other.x - p.width) / 2, (prev.y + other.y - p.height) / 2);
+      const distance = a => Math.hypot(a.x - other.x, a.y - other.y);
+      const before = distance(prev), after = distance(p);
+      if (before > 2 && after > 2) zoom(after / before, (prev.x + other.x - p.width) / 2, (prev.y + other.y - p.height) / 2);
       camera.panX += dx / 2;
       camera.panY += dy / 2;
     } else if (drag.pan) {
@@ -265,12 +273,16 @@ export function mountStrata(host, { select, status, context }) {
     if (!pointers.delete(e.pointerId) || pointers.size) return;
     const action = drag;
     drag = null;
-    if (e.type !== 'pointerup' || action.moved || action.pan || action.hit == null || paused) return;
+    const held = hold.held(e);
+    hold.cancel();
+    if (held || e.type !== 'pointerup' || action.moved || action.hit == null || paused) return;
     const p = local(e);
-    if (Math.hypot(p.x - action.x, p.y - action.y) < 5) select(action.hit);
+    if (Math.hypot(p.x - action.x, p.y - action.y) < action.slop) select(action.hit);
   };
   function suspend() {
     paused = true;
+    hold.cancel();
+    if (layers.parentNode !== root) root.insertBefore(layers, keys);
     if (pending != null) cancelAnimationFrame(pending);
     pending = null;
     const captured = [...pointers.keys()];

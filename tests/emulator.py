@@ -1,0 +1,96 @@
+"""CI-only acceptance test on an empty Android emulator. Never use a connected phone."""
+from pathlib import Path
+import re
+import json
+import subprocess
+import time
+from xml.etree import ElementTree as xml
+
+pkg = 'com.buzhongyiqitang.jingfang'
+out = Path('build/emulator')
+out.mkdir(parents=True, exist_ok=True)
+
+def adb(*args, timeout=30):
+    return subprocess.check_output(['adb', '-e', *args], timeout=timeout)
+
+def shell(*args):
+    return adb('shell', *args).decode().strip()
+
+def until(check, seconds=45):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        value = check()
+        if value:
+            return value
+        time.sleep(1)
+    raise AssertionError('Android state timed out')
+
+def capture(name):
+    png = adb('exec-out','screencap','-p')
+    (out / (name + '.png')).write_bytes(png)
+    width, height = [int.from_bytes(png[i:i+4], 'big') for i in (16,20)]
+    if name != 'error':
+        assert width > height, (width, height)
+    print('landscape', name, width, height)
+
+def tree():
+    report=shell('uiautomator','dump','/sdcard/atlas-check.xml')
+    if 'dumped' not in report:
+        return []
+    return list(xml.fromstring(adb('exec-out','cat','/sdcard/atlas-check.xml')).iter('node'))
+
+def locate(label):
+    for n in tree():
+        if label in [n.get('text'),n.get('content-desc')] or (label=='搜索全库方剂' and n.get('class')=='android.widget.EditText'):
+            box = [int(v) for v in re.findall(r'\d+',n.get('bounds'))]
+            if len(box)==4 and box[2]>box[0] and box[3]>box[1]:
+                return [(box[i]+box[i+2])//2 for i in range(2)]
+
+def tap(label):
+    point = until(lambda:locate(label))
+    shell('input','tap',*map(str,point))
+
+adb('wait-for-device',timeout=150)
+assert shell('getprop','ro.kernel.qemu')=='1' or shell('getprop','ro.boot.qemu')=='1'
+until(lambda:shell('getprop','sys.boot_completed')=='1',220)
+shell('wm','dismiss-keyguard')
+shell('settings','put','secure','show_ime_with_hard_keyboard','0')
+shell('wm','size','1080x2400')
+shell('wm','density','420')
+print(adb('install','-r','dist/jingfang-atlas-1.1.0.apk',timeout=90).decode())
+print(shell('am','start','-W','-n',pkg+'/.MainActivity'))
+try:
+    until(lambda:locate('松墨画布'))
+    capture('start')
+    tap('搜索全库方剂')
+    shell('input','text','3')
+    shell('input','keyevent','66')
+    until(lambda:locate('方解'))
+    tap('方解')
+    until(lambda:locate('方解 · 整理稿'))
+    capture('explanation')
+    tap('保存工程')
+    until(lambda:'documentsui' in shell('dumpsys','activity','activities').lower())
+    save = until(lambda:locate('SAVE') or locate('Save') or locate('保存'))
+    shell('input','tap',*map(str,save))
+    until(lambda:locate('松墨画布'))
+    def exported():
+        path = shell('find','/sdcard/Download','-name',"'*.jfgraph*'").splitlines()
+        if not path: return None
+        raw=adb('exec-out','cat',path[0])
+        if not raw.endswith(b'}'): return None
+        data=json.loads(raw)
+        assert len(data['catalog']['nodes'])==625 and len([r for r in data['catalog']['nodes'] if r['analysis']])==446
+        return path[0].split('/')[-1]
+    name=until(exported)
+    tap('方库与工程')
+    tap('打开工程或导入备份')
+    tap(name)
+    until(lambda:locate('松墨画布'))
+    until(lambda:locate('全库总图'))
+    capture('reopen')
+    print('PASS APK install, landscape, search, explanation, system document save and reopen')
+except Exception:
+    capture('error')
+    print([(n.get('text','')[:32],n.get('content-desc','')[:24]) for n in tree() if n.get('text') or n.get('content-desc')][:25])
+    raise

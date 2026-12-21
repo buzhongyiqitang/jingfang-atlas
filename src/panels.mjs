@@ -27,7 +27,7 @@ export function openBox(title,body,action='',extra='',validate){
     box.querySelectorAll('[data-discard]').forEach(b=>b.onclick=()=>box.close());
     if(extra)$('#altChoice').onclick=()=>{choice={choice:2};box.close()};
     box.addEventListener('close',()=>resolve(choice),{once:true});box.showModal();
-    box.querySelector('input:not([type=radio]),textarea')?.select();
+    if(!document.documentElement.classList.contains('phone'))box.querySelector('input:not([type=radio]),textarea')?.select();
   });
 }
 export const confirm=async(...params)=>(await openBox(...params))?.choice||0;
@@ -86,7 +86,8 @@ export function inspection(state,v,lib){
   const touches=e=>e.a===r.n||e.b===r.n;
   const comparisons=(v.comparisons||[]).filter(touches);
   const hint=comparisons.length?`<small class="compare-shortcut">对照 ${comparisons.length}</small>`:'';
-  const tabs=`<div class="sheet-tabs">${['方笺','关系','依据','批注'].map(k=>`<button data-tab="${k}" ${flag(state.tab===k)}>${k==='关系'?`<span>关系 <small>${up.length+down.length}</small></span>${hint}`:k==='批注'&&memo?'批注 ·':k}</button>`).join('')}</div>`;
+  const explanation=sheetText(r,'analysis');
+  const tabs=`<div class="sheet-tabs">${['方笺','方解','关系','依据','批注'].map(k=>`<button data-tab="${k}" ${flag(state.tab===k)}>${k==='关系'?`<span>关系 <small>${up.length+down.length}</small></span>${hint}`:k==='批注'&&memo?'批注 ·':k}</button>`).join('')}</div>`;
   const titleLine=`<button class="citation" data-act="catalog">全库关系 · ${all}${icon('next')}</button>`;
   const section=(t,text)=>text?`<section class="entry"><h3>${t}</h3><div class="prose">${esc(text)}</div></section>`:'';
   const editEdge=e=>`<button data-edit-edge="${e.a}/${e.b}" title="编辑关系与依据" aria-label="编辑关系与依据">${icon('edit')}</button>`;
@@ -107,6 +108,11 @@ export function inspection(state,v,lib){
     }else body+=section('方干',root);
     for(const [k,label] of [['eye','方眼'],['force','方势'],['method','法度'],['pattern','病属'],['analysis','方解']])body+=section(label,sheetText(r,k));
     if(!body)body='<p class="empty">方笺待填</p>';
+  }else if(state.tab==='方解'){
+    const custom=r.user||r.editedFields?.includes('analysis');
+    body+=explanation?`<section class="entry commentary"><h3>${custom?'个人方解':v.publicEdition?'方解 · 整理稿':'方解'}</h3>${explanation.split(/\n\s*\n/).map(t=>`<p class="prose">${esc(t)}</p>`).join('')}</section>`:'<p class="empty">此方暂未收录方解。可在个人工程中补写。</p>';
+    body+=btn('explain','edit',explanation?'编辑方解':'补写方解');
+    if(explanation&&v.publicEdition&&!custom)body+='<p class="quiet commentary-note">本栏为配伍与方证研读资料，并非古籍原文或用药建议。</p>';
   }else if(state.tab==='关系'){
     body+=rows(up.filter(isStep),true,'演化上游')+rows(up.filter(e=>!isStep(e)),true,'方干参照')+rows(down.filter(isStep),false,'直接衍方')+rows(down.filter(e=>!isStep(e)),false,'以本方为方干');
     if(!body&&!comparisons.length)body='<p class="empty">暂无直接关系</p>';

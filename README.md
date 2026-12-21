@@ -1,8 +1,21 @@
-# 方剂图谱 1.0.0
+# 方剂图谱 1.1.0
 
 查一首方，沿着连线读它的加减与合方，或把两首相近的方放在一起，核对药味和条文。也可以从空白画布开始，录入自己的方剂和批注。
 
-**第一次使用，建议下载离线网页版。** 在仓库的 **Releases** 打开 `v1.0.0`，展开 **Assets**，下载 `jingfang-atlas-1.0.0.html`，用新版 Edge 或 Chrome 打开。不需要注册、安装或启动服务器。GitHub 自动提供的 **Source code** 是源码，不是成品。
+在 [最新发布页](https://github.com/buzhongyiqitang/jingfang-atlas/releases/latest) 的 **Assets** 下载成品。**安卓手机建议安装 APK，电脑可直接打开离线 HTML。** 两者均不需要联网或注册。GitHub 自动提供的 **Source code** 是源码，不是成品。
+
+## 安卓版和手机网页版
+
+- **安装**：下载 `jingfang-atlas-1.1.0.apk`。用系统文件管理器打开，按提示允许本次安装并确认。需要 Android 8.0 或更新版本，建议将 Android 系统 WebView 或 Chrome 更新至 124 或更高版本。首个 APK 从 GitHub 分发，未上架应用商店。
+- **横屏阅读**：安卓应用默认横屏，左图右笺。点顶部「方笺」可收起侧栏。手机浏览器竖屏时，默认整屏显示图谱，详情从右侧展开，不占下半屏；横放手机即可分栏。
+- **浏览与排图**：松墨单指平移、双指缩放，轻点方剂读方笺，长按圆点打开操作。点「排图」之后再拖动方点、方名或框选范围，避免浏览时误动布局。立体星轨单指旋转、双指缩放。切换视图后，顶部搜索仍在当前视图定位。
+- **打开和保存**：点左上角方印打开文件菜单。安卓通过系统文件选择器读写 `.jfgraph`，最近提交的内容保留在本机。卸载或清除应用数据会删除草稿，请把工程另存到文档目录。
+
+![安卓横屏：左侧松墨图谱，右侧方解。](docs/images/phone-landscape.png)
+
+## 阅读方解
+
+搜到方剂后，点右侧「方解」。本版收录 **446 条旧版方解摘编**，重点保留配伍与方证说明。未收录的方剂仍显示原有图谱信息，可以在个人工程中补写。方解、古籍原文与个人批注分别显示。细节见 [数据说明](data/README.md)。
 
 ![以麻黄汤为中心读大青龙汤。中心仍为麻黄汤，右侧显示大青龙汤的药味和条文。](docs/images/chain.png)
 
@@ -55,13 +68,14 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `jingfang-atlas-1.0.0.html` | 带公开方库的单文件网页版，下载后可断网使用。 |
-| `jingfang-atlas-1.0.0-web.zip` | 解压后，`index.html` 带公开方库，`editor.html` 从空白开始，`reader.html` 是对读册。附独立方库。 |
-| `jingfang-atlas-1.0.0-windows-x64.zip` | Windows 10/11 x64 轻量版。完整解压到可写目录，运行 `方剂图谱 1.0.0.exe`。需要 .NET Framework 4.8 和系统 WebView2 Evergreen 141 或更新版本。见 [Windows 说明](docs/windows.md)。 |
+| `jingfang-atlas-1.1.0.apk` | 安卓离线安装包。默认横屏，并支持系统文件选择与工程保存。 |
+| `jingfang-atlas-1.1.0.html` | 手机、电脑均可打开的离线单文件网页版，附公开方库及方解。 |
+| `jingfang-atlas-1.1.0-web.zip` | 解压后，`index.html` 带公开方库，`editor.html` 从空白开始，`reader.html` 是对读册。附独立方库。 |
+| `jingfang-atlas-1.1.0-windows-x64.zip` | Windows 10/11 x64 轻量版。完整解压到可写目录，运行 `方剂图谱 1.1.0.exe`。需要 .NET Framework 4.8 和系统 WebView2 Evergreen 141 或更新版本。见 [Windows 说明](docs/windows.md)。 |
 
 - **网页版**：点左上角 **下载工程** 或按 `Ctrl + S`。每次下载一个新的 `.jfgraph` 副本，不会写回原文件。先确认下载完成，再关闭网页。浏览器的“网页另存为”不能保存批注。
 - **桌面版**：按 `Ctrl + S` 保存个人工程，`Ctrl + Shift + S` 另存副本。程序旁的 `Data` 是本地草稿目录。升级时先保存工程并备份草稿，不要覆盖原目录。
-- **继续上次的工作**：按 `Ctrl + O` 打开保存的工程。换电脑也要带走 `.jfgraph`，不要只复制程序。旧工程如果没有附带底本，请在旧版里先另存。标有“旧版底本”的工程仍含原有资料。
+- **继续上次的工作**：通过文件菜单打开保存的工程，电脑上也可按 `Ctrl + O`。换设备要带走 `.jfgraph`，不要只复制程序。1.0.0 公开工程在新版中打开时获得新增底本方解，个人校订和原文件不受影响。其他旧工程如未附带底本，请在旧版里先另存；标有“旧版底本”的工程仍含原有资料。
 
 应用没有账号或同步服务。**工程文件和备份会包含方库、批注及个人修改**，请勿上传个人工程、草稿或带身份信息的资料。网页在本地运行时不需要请求外部资源。
 
@@ -81,8 +95,8 @@ npm test
 npm run build
 ```
 
-打开 `dist/index.html`。不需要另装数据库。`npm run test:browser` 默认使用本机 Microsoft Edge，也可以用环境变量 `BROWSER_PATH` 指定 Chromium 可执行文件。在 Windows 上运行 `npm run build:windows` 可生成桌面包，首次构建会从 NuGet 获取并校验 WebView2 SDK。
+打开 `dist/index.html`。不需要另装数据库。`npm run test:browser` 和 `npm run test:phone` 默认使用本机 Microsoft Edge，也可以用环境变量 `BROWSER_PATH` 指定 Chromium 可执行文件。在 Windows 上运行 `npm run build:windows` 可生成桌面包，首次构建会从 NuGet 获取并校验 WebView2 SDK。安卓签名构建见 [Android 说明](android/README.md)。
 
-推送源码只触发检查，不会自动发布。维护者需要按[发布步骤](docs/publish.md)创建 `v1.0.0` Release，上传上述三个同名附件。若要让读者直接在线使用，可在 **Settings → Pages** 选择 **GitHub Actions**，再到 **Actions → Publish GitHub Pages → Run workflow** 手动部署。不要把私人方库放进仓库或 `dist`。
+推送源码只触发检查，不会自动发布。维护者可按[发布步骤](docs/publish.md)生成并上传附件。若要让读者直接在线使用，可在 **Settings → Pages** 选择 **GitHub Actions**，再到 **Actions → Publish GitHub Pages → Run workflow** 手动部署。不要把私人方库放进仓库或 `dist`。
 
 发现错误时，请说明版本、方号、所用视图和复现步骤。涉及条文请附书名、篇章和所用版本，截图前请遮去个人信息。代码、数据与第三方组件的使用范围见 [权利说明](NOTICE.md)。

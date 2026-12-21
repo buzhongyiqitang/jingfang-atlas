@@ -25,6 +25,7 @@ export async function createLibrary(base) {
   const text = base == null ? null : JSON.stringify(base);
   // 未打包的模块只以启动方提供的底本为准，不能从待打开的工程学习摘要。
   const expected = typeof __JF_SEED_DIGEST__ === 'string' ? __JF_SEED_DIGEST__ : text && await digest(text);
+  const v100Digest = typeof __JF_V100_DIGEST__ === 'string' ? __JF_V100_DIGEST__ : null;
   const previous = [
     typeof __JF_V049_DIGEST__ === 'string' ? __JF_V049_DIGEST__ : null,
     typeof __JF_V052_DIGEST__ === 'string' ? __JF_V052_DIGEST__ : null,
@@ -32,20 +33,24 @@ export async function createLibrary(base) {
   async function verified(json) {
     const hash = json && await digest(json);
     const privateCatalog = previous.includes(hash);
-    if (!hash || (hash !== expected && !privateCatalog)) {
+    const v100 = !privateCatalog && hash === v100Digest;
+    if (!hash || (hash !== expected && !v100 && !privateCatalog)) {
       throw Error('经典经方库底本校验失败。请使用随本版提供的经典经方库.jfgraph。');
     }
     // 使用通过校验的同一份字节快照，避免异步校验期间原对象被改写。
-    return {base: freeze(JSON.parse(json)), text: json, privateCatalog};
+    return {base: freeze(JSON.parse(json)), text: json, privateCatalog, v100};
   }
 
   let active = text ? await verified(text) : {base: blank};
   let classic = active.text && !active.privateCatalog ? active : null;
   let current = engine(active.base), libraryId = 1;
 
-  function prepare(target, file) {
+  function prepare(source, file) {
+    const target = source.v100 && classic && !classic.v100 ? classic : source;
     const next = engine(target.base);
-    const preview = file === undefined ? {} : next.inspect(file);
+    // 先按原底本核对人工引文，不能用新增方解为旧档作证。个人修改仍由工作区覆盖。
+    const reader = source === target ? next : engine(source.base);
+    const preview = file === undefined ? {} : reader.inspect(file);
     if (preview.data) next.load(preview.data);
     // 只在用户确认且文件服务接受后替换整个实例；同底本的两个文件也不共享历史。
     const from = libraryId;

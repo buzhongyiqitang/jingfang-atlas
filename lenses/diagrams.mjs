@@ -132,7 +132,7 @@ export function relationInfo(edge, names) {
   return { ink, arrow, role, caption, label, parts, types };
 }
 
-export function buildChain(graph, names, center, { up = 2, down = 2, expanded = new Set(), skip = false } = {}) {
+export function buildChain(graph, names, center, { up = 2, down = 2, expanded = new Set(), skip = false, compact = false } = {}) {
   const layers = new Map([[0, [center]]]);
   for (const dir of [-1, 1]) {
     const { depth } = graph.walk(center, dir < 0, dir < 0 ? up : down);
@@ -187,7 +187,7 @@ export function buildChain(graph, names, center, { up = 2, down = 2, expanded = 
   for (const col of columns) {
     const sizes = col.ids.map(n => {
       const name = names.get(n), links = adjacent.get(n) || [];
-      const label = shorten(name, 12) + (repeated.has(name) ? ` · ${n}` : '');
+      const label = shorten(name, compact ? 8 : 12) + (repeated.has(name) ? ` · ${n}` : '');
       const annotations = links.map(edge => {
         const item = relationInfo(edge, names);
         relations.set(edge, item);
@@ -200,10 +200,13 @@ export function buildChain(graph, names, center, { up = 2, down = 2, expanded = 
         const types = new Set(annotations.flatMap(r => r.types));
         caption = `${links.length} 线 · ${[...types].join('、')}`;
       }
-      const w = Math.max(col.k ? 148 : 168, Array.from(label).length * (col.k ? 17 : 18) + 28, Array.from(caption).length * 14 + 24);
+      if (compact) caption = shorten(caption, 7);
+      const w = compact
+        ? Math.max(col.k ? 98 : 108, Array.from(label).length * (col.k ? 17 : 18) + 18, Array.from(caption).length * 14 + 16)
+        : Math.max(col.k ? 148 : 168, Array.from(label).length * (col.k ? 17 : 18) + 28, Array.from(caption).length * 14 + 24);
       return { n, label, w, caption, ink: relation?.ink, details: annotations.map(r => r.label).join('\n') };
     });
-    col.w = Math.max(col.ids.length ? 152 : 108, ...sizes.map(s => s.w)) + 52;
+    col.w = compact ? Math.max(106, ...sizes.map(s => s.w)) + 38 : Math.max(col.ids.length ? 152 : 108, ...sizes.map(s => s.w)) + 52;
     col.x = width + col.w / 2;
     width += col.w;
     const gap = Math.min(84, (height - 198) / Math.max(1, sizes.length - 1));

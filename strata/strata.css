@@ -26,3 +26,11 @@
   .strata-root .strata-layers button { padding:0 4px; font-size:12px; justify-content:center; }
   .strata-layers button::before { display:none; }
 }
+html.phone .ln-belt .strata-layers {
+  position: static; flex: none; flex-direction: row; gap: 2px; padding: 0;
+  max-height: none; max-width: none; overflow: visible; background: none; border: 0;
+}
+html.phone .ln-belt .strata-layers button { box-shadow: inset 0 -2px var(--plate); }
+html.phone .ln-belt .strata-layers button::before { display: none; }
+html.phone .ln-belt .strata-layers button small { color: var(--ln-soft); font-size: 12px; }
+html.phone .ln-belt .strata-layers button.current-plate { color: var(--plate); }

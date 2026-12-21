@@ -48,6 +48,8 @@
 }
 
 .jf-lenses *, .jf-lenses *::before, .jf-lenses *::after { box-sizing: border-box; }
+.jf-lenses .ln-belt { display: contents; }
+.jf-lenses .ln-switch:empty { display: none; }
 .jf-lenses :is(.ln-bar, .ln-first, .ln-filters, .ln-footer, .ln-legend, .ln-tools, .ln-levels) {
   display: flex;
   align-items: center;
@@ -144,6 +146,8 @@
 .jf-lenses .ln-graph { display: block; width: 100%; height: 100%; overflow: hidden; }
 .jf-lenses .ln-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--ln-soft); }
 .jf-lenses .ln-wire { fill: none; stroke-linecap: round; }
+.jf-lenses .ln-wire.ln-bright { opacity: .92; stroke-width: 2.25; }
+.jf-lenses .ln-wire.ln-faded { opacity: .12; }
 .jf-lenses .ln-reference { stroke-dasharray: 4 5; }
 .jf-lenses [data-chain-edge] { cursor: pointer; }
 .jf-lenses [data-chain-edge]:is(:hover, :focus-visible) .ln-wire { stroke-width: 4; opacity: 1; }
@@ -256,3 +260,54 @@
 @media (prefers-reduced-motion: no-preference) {
   .jf-lenses :is(button, .ln-node) { transition: color .14s, background-color .14s, opacity .16s; }
 }
+
+/* 手机的两个工具带各占一行。切换视图和镜头常驻，长方名、关系和层级横滑查看。 */
+html.phone .jf-lenses :is(.ln-bar, .ln-footer) {
+  height: 45px; max-height: none; padding: 0 4px; gap: 4px;
+  flex-wrap: nowrap; justify-content: flex-start; overflow: hidden;
+}
+html.phone .jf-lenses .ln-first { flex: none; gap: 0; flex-wrap: nowrap; }
+html.phone .jf-lenses :is(.ln-count, .ln-first button span, .ln-hint),
+html.phone .jf-lenses[data-lens="orbit"] .ln-title { display: none; }
+html.phone .jf-lenses[data-lens="chain"] .ln-title {
+  flex: none; margin-inline: 4px; max-width: min(20cqw, 9em); font-size: 15px;
+}
+html.phone .jf-lenses :is(.ln-bar, .ln-footer) :is(button, select) {
+  flex: none; gap: 4px; padding-inline: 6px; min-height: 44px; min-width: 44px;
+  border: 0; border-radius: 4px; font-size: 13px; outline-offset: -2px;
+}
+html.phone .jf-lenses .ln-icon { width: 19px; height: 19px; }
+html.phone .jf-lenses .ln-first [data-act="lock"] { box-shadow: inset 0 -2px currentColor; }
+html.phone .jf-lenses[data-locked="false"] [data-act="lock"] { box-shadow: none; }
+html.phone .jf-lenses .ln-switch { flex: none; border-left: 1px solid var(--ln-line); color: var(--ln-base); }
+html.phone .jf-lenses :is(.ln-filters, .ln-belt) {
+  flex: 1 1 0; display: flex; width: auto; min-width: 0; height: 44px; gap: 4px;
+  align-items: center; flex-wrap: nowrap; justify-content: flex-start;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: none; touch-action: pan-x; white-space: nowrap;
+}
+html.phone .jf-lenses :is(.ln-filters, .ln-belt)::-webkit-scrollbar { display: none; }
+html.phone .jf-lenses .ln-filters { border-left: 1px solid var(--ln-line); }
+html.phone .jf-lenses .ln-filters select { padding-inline: 5px; }
+html.phone .jf-lenses .ln-filters [data-act="focus"] { order: -1; }
+html.phone .jf-lenses .ln-filters [data-act="recenter"] { order: -1; }
+html.phone .jf-lenses .ln-filters [data-act="prev"] { order: -2; }
+html.phone .jf-lenses .ln-belt > :is(.ln-legend, .ln-levels, .ln-comparisons) {
+  width: auto; min-width: 0; flex: none; flex-wrap: nowrap; gap: 8px; overflow: visible;
+  max-height: none; padding: 0 4px; justify-content: flex-start;
+}
+html.phone .jf-lenses .ln-belt .ln-compare { max-width: 13em; }
+html.phone .jf-lenses .ln-belt .ln-legend i { width: 16px; }
+html.phone .jf-lenses[data-spatial="true"] .ln-belt .ln-legend { display: contents; }
+html.phone .jf-lenses .ln-legend :is([data-act="hand"], [data-act="top"]) { order: -2; }
+html.phone .jf-lenses .ln-belt .strata-layers { order: -1; }
+html.phone .jf-lenses .ln-belt .ln-levels { order: 1; }
+html.phone .jf-lenses .ln-belt .ln-comparisons { order: 2; }
+html.phone .jf-lenses[data-lens="chain"] .ln-belt .ln-comparisons { order: -1; }
+html.phone .jf-lenses .ln-belt .ln-comparisons span { padding-left: 0; border-left: 0; }
+html.phone .jf-lenses .ln-tools { flex: none; width: auto; margin: 0; border-left: 1px solid var(--ln-line); }
+html.phone .jf-lenses .ln-tools button { padding-inline: 2px; min-width: 44px; }
+html.phone .jf-lenses .ln-tools [data-act="actual"] { width: 48px; min-width: 48px; }
+html.phone .jf-lenses .ln-spread input { height: 40px; touch-action: none; }
+html.phone .jf-lenses .ln-surface { -webkit-touch-callout: none; -webkit-user-select: none; }
+html.phone .jf-lenses .ln-node { transition: none; }

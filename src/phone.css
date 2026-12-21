@@ -1,0 +1,103 @@
+/* 方解独立阅读页也适用于桌面。 */
+#inspector .sheet-tabs{padding-inline:8px;gap:0;overflow-x:auto;flex:none;scrollbar-width:none}
+#inspector .sheet-tabs button{min-width:0;padding-inline:5px;flex:1 0 auto;font-size:14px}
+#inspector .sheet-tabs .compare-shortcut{display:none}
+.commentary .prose+.prose{margin-top:1em}
+.commentary-note{margin:18px 0 10px;line-height:1.75}
+.sheet-content [data-act=explain]{border:1px solid var(--line);color:var(--jade)}
+
+html.phone{--side:clamp(235px,33.5vw,355px);--phone-head:46px;--tap:42px;--edge-l:env(safe-area-inset-left,0px);--edge-r:env(safe-area-inset-right,0px);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html.phone.apk{--edge-l:0px;--edge-r:0px}
+.phone body{height:var(--app-height,100dvh);overscroll-behavior:none}
+.phone #shell{padding-inline:var(--edge-l) var(--edge-r);padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);grid-template-rows:var(--phone-head) minmax(0,1fr)}
+.phone.apk #shell{padding:0}
+.phone .app-status,.phone .app-head .logo,.phone .head-help,.phone #unfold,.phone .head-save:after{display:none}
+.phone .app-head{padding:0 7px;flex-flow:row nowrap;gap:4px;z-index:14;min-width:0;background:#fffef9}
+.phone button{touch-action:manipulation;min-height:var(--tap);font-size:14px}
+.phone .app-head button{padding-inline:7px;gap:5px;flex-shrink:0}
+.phone #fileButton{max-width:18vw;min-width:43px;margin:0;gap:5px;padding:0 3px;color:var(--ink)}
+.phone #fileButton>span:first-child{width:30px;height:31px;flex:none;background:#a33a26;color:#fffaf0;display:grid;place-content:center;border-radius:5px;font:700 20px var(--serif);outline:1px solid #fffbeb;outline-offset:-3px}
+.phone #fileButton>.ico{width:12px}.phone #docName{font-size:13px;max-width:6em}
+.phone .app-head .head-save,.phone .app-head .openlib{color:#215e51;background:transparent;width:40px;margin:0;min-width:40px;padding:0}
+.phone .app-head .openlib span{display:none}.phone .app-head .ico{width:19px;height:19px}
+.phone .modes{order:0;width:auto;gap:0;align-self:stretch;flex:none;margin:0 auto}
+.phone .modes button{border-radius:0;min-width:44px;letter-spacing:.01em}
+.phone .modes button[aria-pressed=true]{border-bottom-color:#a13c29;font-weight:700;color:#a13c29}
+.phone .modes .ico{display:none}
+.phone .app-head .finder{width:clamp(130px,22vw,270px);max-width:none;min-width:100px;flex:0 1 auto;margin:0;gap:0;height:36px;padding-left:7px}
+.phone .finder #query{font-size:16px;min-width:24px;padding-inline:0}
+.phone .finder #searchButton{height:36px;min-height:36px;width:40px;min-width:40px;padding:0}
+.phone #searchButton span,.phone [data-phone=search],.phone [data-phone=cancelSearch]{display:none}
+.phone [data-phone=sheet]{color:#125748}.phone .app-head [data-phone=sheet]{min-width:44px;font-weight:600}
+.phone #hits{position:fixed;right:calc(7px + var(--edge-r));top:calc(var(--phone-head) + env(safe-area-inset-top,0px));width:min(400px,96vw);max-height:calc(var(--app-height,100dvh) - var(--phone-head) - 12px);left:auto;z-index:50}
+.phone #hits button,.phone #menu button{min-height:44px}
+.phone #menu{max-height:calc(var(--app-height,100dvh) - 20px);max-width:min(340px,92vw);border-radius:14px;z-index:24;overscroll-behavior:contain}
+.phone #menu button kbd{display:none}.phone #menu .menuTitle{font-weight:600;color:var(--jade)}
+.phone #discardPhone{width:min(380px,94vw);max-height:calc(var(--app-height) - 12px);overflow:auto;padding:18px;border:0;border-radius:12px;background:var(--white);color:var(--ink)}
+.phone #discardPhone h2{font-size:19px}.phone #discardPhone p{margin-block:12px}.phone #discardPhone div{display:flex;gap:12px;justify-content:flex-end}
+.phone #work{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:minmax(0,1fr);overflow:hidden}
+.phone #work.wide,.phone.p-narrow #work{grid-template-columns:minmax(0,1fr)}
+.phone .board,.phone .board:has(#origins:not([hidden])){grid-template-rows:var(--tap) minmax(0,1fr) var(--tap);position:relative;min-height:0}
+.phone #origins{display:none}.phone .board.reading{grid-template-rows:minmax(0,1fr)}
+.phone .board.reading>:not(#lenses){display:none}
+.phone #bar,.phone #foot{display:flex;flex-flow:row nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:4px;justify-content:flex-start;touch-action:pan-x;overscroll-behavior-x:contain;white-space:nowrap;padding:0 6px}
+.phone #bar #goBack span,.phone #bar .open-branch .ico,.phone #bar [data-act=hand],.phone #bar [data-wiring],.phone #bar [data-act=more],.phone #bar [data-act=focus],.phone #bar [data-act=zones],.phone #bar [data-act=editTools],.phone #bar #extraTools [data-act=undo],.phone #bar #extraTools [data-act=redo]{display:none}
+.phone #bar #rangeControls,.phone #bar #extraTools{display:flex;flex-flow:row nowrap;gap:3px;flex:none}
+.phone #bar #extraTools{margin-left:auto}
+.phone #bar button,.phone #foot button{height:var(--tap);min-height:var(--tap);gap:4px;padding:0 8px;font-size:14px;min-width:40px;flex:none}
+.phone #bar #goBack,.phone #bar [data-phone=menu]{min-width:39px;padding:0;background:none;color:var(--jade)}
+.phone #bar .scope-switch [aria-pressed=true]{border-radius:0;box-shadow:inset 0 -2px currentColor;background:transparent}
+.phone #bar .scope-switch [data-act=families] span{max-width:7em}
+.phone #bar .open-branch span{display:inline}
+.phone #bar .ico,.phone #foot .ico{height:18px;width:18px}
+.phone #bar [data-phone=edit]{color:#366357}.phone #bar [data-phone=finish]{background:var(--jade);color:white}
+.phone.editing-map #bar #extraTools :is([data-act=undo],[data-act=redo]):enabled{display:inline-flex}
+.phone #foot .legends,.phone #foot .zoom-bar [data-act]{display:none}
+.phone #foot .zoom-bar{margin-left:auto}.phone #foot #scale{min-width:48px;color:var(--muted);font-size:13px}
+.phone .phone-actions{display:flex;align-items:center;gap:4px;flex:none;color:#215e51}
+.phone #multi{max-width:96%;overflow-x:auto;top:5px}.phone #multi>*{flex-shrink:0}
+.phone #multi button{min-height:40px;min-width:40px}
+.phone #work #inspector{display:flex;flex-flow:column nowrap;min-height:0;height:100%;overflow:hidden;position:relative;border-top:none;max-width:100%;z-index:6}
+.phone #inspector .sheet-head{display:flex;flex:none;gap:4px;align-items:center;min-height:48px;padding:2px 10px 1px 12px}
+.phone #inspector .title-row{flex:1;min-width:0;gap:4px;margin:0}
+.phone #inspector .title-row h1{font:700 21px/1.24 var(--serif);letter-spacing:0;max-height:2.6em;overflow:auto;overflow-wrap:anywhere}
+.phone #inspector .title-row h1.long{font-size:17px}
+.phone #inspector .title-row button{padding:0;width:40px;color:#166655;border:none}
+.phone #inspector .title-row button span,.phone #inspector .sheet-head .folio,.phone #inspector .sheet-head .leaf,.phone #inspector .sheet-tabs small{display:none}
+.phone #inspector .sheet-tabs{flex:none;padding-inline:4px;display:flex;justify-content:space-between}
+.phone #inspector .sheet-tabs button{min-height:40px;font-size:14px;padding:0 3px;min-width:41px;flex:1}
+.phone #inspector .sheet-content,.phone #inspector .atlas-book{padding:11px 13px 20px;min-height:0;overflow-y:auto;overflow-x:hidden;flex:1 1 auto;overscroll-behavior:contain;touch-action:pan-y}
+.phone #inspector .atlas-book header{padding:0 0 8px}.phone #inspector .atlas-book h1{font-size:22px;margin:1px 0 5px}
+.phone #inspector .atlas-book .leaf,.phone #inspector .atlas-book .folio{display:none}
+.phone #inspector .atlas-totals{font-size:12px;gap:9px}.phone #inspector .atlas-totals strong{font-size:16px}
+.phone #inspector .reading-list button{min-height:43px;font-size:15px}.phone .library-tools{padding:4px 0 10px;gap:5px}
+.phone .library-tools button{flex:1;padding-inline:5px;font-size:13px;gap:4px}
+.phone #inspector .prose{font:16px/1.79 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.phone #inspector .entry{padding:11px 0}.phone #inspector .entry:first-child{padding-top:0}
+.phone #inspector .entry h3{font-size:14px;margin-bottom:5px}.phone #inspector .sheet-content button{min-height:41px}
+.phone .sheet-content .quick-row{margin:0 0 9px}.phone .sheet-content .quick-row button{padding-inline:3px;font-size:14px}
+.phone #toast{position:fixed;bottom:12px;pointer-events:none;max-width:88vw;font-size:14px;z-index:30}
+.phone .sheet-shade{display:none}.phone .touch-guide p{line-height:1.75;margin-bottom:14px}
+.phone.p-narrow #work #inspector{position:absolute;inset:0 0 0 auto;display:none;width:min(86vw,400px);height:100%;box-shadow:-8px 0 32px #102e2530;z-index:10}
+.phone.p-narrow #work.reading-sheet #inspector{display:flex}
+.phone.p-narrow #work.reading-sheet .sheet-shade{display:block;position:absolute;inset:0;z-index:9;background:#152f2b52;border-radius:0;width:100%;height:100%}
+@media(max-width:735px){
+  .phone #fileButton #docName,.phone #fileButton>.ico,.phone .app-head [data-phone=sheet] span{display:none}
+  .phone #fileButton{min-width:38px}.phone .modes{margin:0 3px}
+  .phone .app-head .finder{margin-left:auto}
+}
+@media(max-width:624px){
+  .phone .app-head{gap:1px;padding-inline:4px;flex-wrap:nowrap}
+  .phone .app-head .finder,.phone .app-head .openlib,.phone .app-head .head-save{display:none}
+  .phone .modes{flex:1;min-width:0;justify-content:space-evenly;gap:0;margin:0}
+  .phone .modes button{padding-inline:4px;font-size:14px;min-width:0}
+  .phone .app-head [data-phone=search]{display:flex;margin-left:auto;min-width:40px}
+  .phone.searching .app-head>:not(.finder,[data-phone=cancelSearch]){display:none}
+  .phone.searching .app-head .finder{display:flex;flex:1;max-width:none}
+  .phone.searching [data-phone=cancelSearch]{display:flex;min-width:44px}
+  .phone #hits{right:4px;width:calc(100vw - 8px)}
+  .phone #bar button,.phone #foot button{padding-inline:6px}.phone #bar [data-phone=edit] .ico,.phone #bar [data-phone=finish] .ico{display:none}
+  .phone #bar .scope-switch [data-act=families] span{max-width:5.5em}
+}
+@media(max-width:350px){.phone .modes button{font-size:13px;padding-inline:2px}.phone .app-head [data-phone=sheet]{min-width:36px}}
+@media(max-height:370px){html.phone{--tap:39px;--phone-head:43px}.phone #inspector .sheet-head{min-height:42px}}

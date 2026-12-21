@@ -27,6 +27,7 @@ export function quick({v,base,citable=base.edges,n,up=false,target,newLinked=fal
   const records=new Map(v.catalog.map(r=>[r.n,r])),here=records.get(n);
   const box=document.createElement('dialog');box.id='quick';box.setAttribute('aria-labelledby','qTitle');
   const $=selector=>box.querySelector(selector);
+  const phone=()=>document.documentElement.classList.contains('phone');
   box.innerHTML=`<div class="q-head"><div><div class="folio"><b></b>第 ${no(n)} 方　${esc(here.name)}</div><h2 id="qTitle">快速添加关系</h2></div><button id="qClose" aria-label="关闭">${icon('cross')}</button></div>
   <div class="q-directions"><button data-dir="up">添加上游</button><button data-dir="down">添加下游</button><button data-dir="compare">添加对照</button></div>
   <div class="q-work"><div class="q-list"><label class="q-input">${icon('search')}<input id="qFind" aria-label="查找关联方" aria-autocomplete="list" aria-controls="qItems" role="combobox" aria-expanded="true" placeholder="方名、别名或编号" type="search" autocomplete="off"></label><div id="qCount"></div><div id="qItems" role="listbox"></div><button id="qNew">${icon('edit')}新建个人方并关联</button></div>
@@ -79,7 +80,7 @@ export function quick({v,base,citable=base.edges,n,up=false,target,newLinked=fal
     if(!personal&&!r){fields.innerHTML=`<p class="empty">${rows.length?'请输入方名、别名或编号，或从列表选择方剂。':'没有匹配方剂'}</p>`;return}
     if(personal){
       fields.innerHTML=`<label>新方名<input id="newName" maxlength="128" placeholder="输入方名" value="${esc(find.value.trim().slice(0,128))}"></label><label>组成<input id="newComp" placeholder="选填"></label><label>原文<textarea id="newText" rows="3" maxlength="20000" placeholder="选填"></textarea></label>`;
-      $('#newName').oninput=preview;$('#newName').focus();preview();
+      $('#newName').oninput=preview;if(!phone())$('#newName').focus();preview();
     }else{
       const existing=rel.related.get(r.n),hidden=rel.hidden.get(r.n);
       const comp=sheetText(r,'comp');
@@ -189,9 +190,9 @@ export function quick({v,base,citable=base.edges,n,up=false,target,newLinked=fal
     if(!parallel)up=b.dataset.dir==='up';
     if(compare!==parallel){type.value=parallel?'对照':'加减';type.dispatchEvent(new Event('change'))}
     else switchMode();
-    if(!newItem){find.focus();find.select()}
+    if(!newItem&&!phone()){find.focus();find.select()}
   };
-  $('#qNew').onclick=()=>{live.sync();choose(null,true)};
+  $('#qNew').onclick=()=>{live.sync();choose(null,true);if(phone())$('#newName').focus()};
   $('#qClose').onclick=$('#qCancel').onclick=()=>box.close();
   save.onclick=()=>{
     if(live.sync()||live.composing||save.disabled||(!newItem&&(!chosen||rows[index]!==chosen)))return;
@@ -206,8 +207,14 @@ export function quick({v,base,citable=base.edges,n,up=false,target,newLinked=fal
         data.edge={a,b,quote,src,t:readType(),...(tag?{tag}:{})};
       }
       const latest=finish(data);if(!$('#qContinue input').checked||action==='locate')box.close();
-      else{v=latest;rel=null;for(const row of v.catalog)records.set(row.n,row);find.value='';live.reset();search();find.focus()}
-    }catch(e){warn(e.message)}
+      else{v=latest;rel=null;for(const row of v.catalog)records.set(row.n,row);find.value='';live.reset();search();if(phone())find.scrollIntoView({block:'nearest'});else find.focus()}
+    }catch(e){
+      warn(e.message);
+      if(phone()){
+        if(newItem&&!$('#newName').value.trim())$('#newName').focus();
+        else if($('#qAck')&&!$('#qAck').checked)$('#qAck').parentElement.scrollIntoView({block:'nearest'});
+      }
+    }
   };
   box.onkeydown=e=>{
     if(typing(e)||e.defaultPrevented)return;
@@ -215,5 +222,5 @@ export function quick({v,base,citable=base.edges,n,up=false,target,newLinked=fal
     if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(!e.repeat)save.click()}
   };
   search(target);
-  if(newLinked)choose(null,true);else{find.focus();find.select()}
+  if(newLinked)choose(null,true);else if(!phone()){find.focus();find.select()}
 }

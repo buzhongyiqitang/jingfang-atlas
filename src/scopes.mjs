@@ -17,7 +17,7 @@ export function overview(v,groups,recent,map,hasClassic){
     <button data-act="create" class="primary">${icon('add')} 新建第一首方剂</button>
     <button data-act="openLibrary">${icon('file')} 打开已有方库</button>
     ${hasClassic?`<button data-act="classic">${icon('book')} 打开经典经方库</button>`:''}
-    <p>右键从一方拖向另一方即可连线，演化链和星轨会随关系生成。</p></div>`;
+    <p>${document.documentElement.classList.contains('phone')?'点选方剂后，从「关系」页添加上游、下游或对照。':'右键从一方拖向另一方即可连线。'}演化链和星轨会随关系生成。</p></div>`;
   const linked=new Set([...v.allEdges,...v.comparisons].flatMap(e=>[e.a,e.b]));
   const byId=new Map(v.catalog.map(n=>[n.n,n]));
   const recentIds=recent.filter(n=>byId.has(n));
@@ -85,5 +85,5 @@ export function openFamilies(categories,groups,lib,scope,choose,organize){
   };
   dialog.oncontextmenu=e=>{const b=e.target.closest('[data-scope]');if(!b||b.dataset.scope.startsWith('class:'))return;e.preventDefault();dialog.close();organize(groups.find(g=>g.id===b.dataset.scope)?.editId)};
   dialog.onclose=()=>{if(!dialog.open){dialog.replaceChildren();dialog.onclick=null;dialog.oncontextmenu=null}};
-  render();dialog.showModal();input.focus();
+  render();dialog.showModal();if(!document.documentElement.classList.contains('phone'))input.focus();
 }

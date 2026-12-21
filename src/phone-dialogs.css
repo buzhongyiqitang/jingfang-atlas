@@ -1,0 +1,309 @@
+/* 原生 dialog 不受 #shell 高度和安全边距约束。 */
+html.phone dialog[open]:is(#formPanel,#aux,#quick,#families,#groupEditor,#geConfirm,#catalogReader,#pairView) {
+  --dialog-top: env(safe-area-inset-top, 0px);
+  --dialog-bottom: env(safe-area-inset-bottom, 0px);
+  --dialog-height: calc(var(--app-height, 100dvh) - var(--dialog-top) - var(--dialog-bottom));
+  --dialog-width: calc(100% - var(--edge-l, 0px) - var(--edge-r, 0px));
+  --dialog-pad: 12px;
+  --ed-pad: var(--dialog-pad);
+  --ge-pad: var(--dialog-pad);
+  --rd-pad: var(--dialog-pad);
+  position: fixed;
+  inset: var(--dialog-top) var(--edge-r, 0px) auto var(--edge-l, 0px);
+  margin: 0 auto;
+  width: var(--dialog-width);
+  max-width: var(--dialog-width);
+  height: var(--dialog-height);
+  max-height: var(--dialog-height);
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+html.phone.apk dialog[open]:is(#formPanel,#aux,#quick,#families,#groupEditor,#geConfirm,#catalogReader,#pairView) {
+  --dialog-top: 0px;
+  --dialog-bottom: 0px;
+}
+html.phone dialog#aux[open]:not(:has(.area-editor)), html.phone dialog#geConfirm[open] {
+  inset-block-end: max(0px, 100% - var(--dialog-height) - var(--dialog-top));
+  margin: auto;
+  width: min(548px, var(--dialog-width) - 16px);
+  height: auto;
+  border-radius: 10px;
+}
+html.phone #formPanel [data-editor], html.phone #aux form {
+  max-height: var(--dialog-height);
+  min-height: 0;
+}
+html.phone #formPanel form, html.phone #aux:has(.area-editor) form { height: 100% }
+html.phone dialog[open] :is(.ed-body,.aux-body,.pair-body,.q-form,.family-list,#qItems,.ge-detail,.ge-catalog) {
+  min-width: 0;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
+}
+html.phone dialog[open] :is(.ed-body,.aux-body,.pair-body) { flex: 1 1 auto; padding: var(--dialog-pad) }
+html.phone dialog[open] :is(.ed-head,.aux-head,.q-head,.ge-head,#catalogReader .rd-bar,header,.ed-foot,.aux-foot,footer) {
+  flex: none;
+  min-width: 0;
+  gap: 6px;
+  padding: 4px var(--dialog-pad);
+}
+html.phone dialog[open] h2 { font-size: 19px; line-height: 1.3; min-width: 0 }
+html.phone dialog[open] :is(.aux-head h2,.q-head .folio,#pairView header span,#geStatus) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.phone dialog[open] :is(button,summary,[role=option]) { touch-action: manipulation; min-height: 44px }
+html.phone dialog[open] button { min-width: 44px }
+html.phone dialog[open] :is(.ed-foot,.aux-foot,footer,header) button { padding-inline: 10px }
+html.phone dialog[open] :is(.ed-head,.aux-head,.q-head,header) button[aria-label] { flex: none }
+html.phone dialog[open] :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 16px;
+  scroll-margin-block: 4px;
+}
+html.phone dialog textarea { resize: none; line-height: 1.6; overflow: auto }
+html.phone dialog[open] :is(.ed-foot,.aux-foot,.ge-foot,footer) :is(.primary,.save):focus-visible {
+  outline-color: var(--white);
+  outline-offset: -4px;
+}
+html.phone dialog[open] :is(.formError,form > .warning,#qError,#geWarning) {
+  flex: none;
+  margin: 0;
+  max-height: clamp(28px, var(--dialog-height) * .16, 72px);
+  overflow: auto;
+  padding: 4px var(--dialog-pad);
+  line-height: 20px;
+}
+
+html.phone #formPanel .ed-head .dismiss { margin-right: 0 }
+html.phone #formPanel .ed-body > * + * { margin-top: 12px }
+html.phone #formPanel :is(.ed-id,.ed-reading,.ed-pair,.ed-meta,.ed-route) { gap: 8px 12px }
+html.phone #formPanel .ed-body :is(input:not([type=checkbox]),select,textarea) { margin-top: 4px; padding: 7px 8px }
+html.phone #formPanel .ed-body input[name=name] { font-size: 18px }
+html.phone #formPanel .ed-analysis textarea { height: clamp(156px, var(--dialog-height) - 164px, 340px) }
+html.phone #formPanel .ed-list {
+  position: static;
+  margin-top: 4px;
+  box-shadow: none;
+  max-height: clamp(96px, var(--dialog-height) - 200px, 204px);
+  overscroll-behavior: auto;
+}
+html.phone #formPanel .ed-route { align-items: start }
+html.phone #formPanel [data-reverse] { margin-top: 25px }
+html.phone #formPanel .ed-list small { flex: none }
+html.phone #aux :is(.area-editor,fieldset,.area-tools,.area-query,.point-offset > *) { min-width: 0 }
+html.phone #aux .area-editor { gap: 8px 16px }
+html.phone #aux .area-editor fieldset { gap: 0; align-content: start }
+html.phone #aux .area-editor fieldset label { min-height: 44px; padding-inline: 6px }
+html.phone #aux .area-editor legend { padding-right: 8px }
+html.phone #aux .area-editor .area-tools { padding-top: 0; border: none; flex-wrap: wrap }
+html.phone #aux .area-tools button { padding-inline: 6px }
+html.phone #aux #areaList { height: clamp(140px, var(--dialog-height) - 396px, 360px); overscroll-behavior: auto }
+html.phone #aux #areaList label { gap: 6px; padding-inline: 6px }
+html.phone #aux #areaList input { width: 20px; height: 20px }
+html.phone #aux .label-grid button { padding-inline: 4px; white-space: normal }
+html.phone #aux .rank-guide summary { line-height: 44px }
+html.phone #aux .log li { align-items: baseline; flex-wrap: wrap; gap: 4px 12px }
+html.phone #pairView #pairTitle { flex: none }
+html.phone #pairView .pair-columns article > * { max-width: 100% }
+html.phone #pairView .pair-original { font-size: 16px; line-height: 1.8 }
+
+html.phone #quick[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'title tabs' 'work work' 'error error' 'foot foot';
+}
+html.phone #quick .q-head { grid-area: title }
+html.phone #quick .q-head > div { min-width: 0 }
+html.phone #quick .q-head h2 { margin: 0; font-size: 18px }
+html.phone #quick .q-head .folio { display: block; max-width: none; line-height: 18px }
+html.phone #quick .q-directions { grid-area: tabs; align-self: center; gap: 4px; margin: 4px var(--dialog-pad) }
+html.phone #quick .q-directions button { font-size: 14px; min-height: 44px }
+html.phone #quick .q-work { grid-area: work; min-width: 0; grid-template-columns: 35% minmax(0, 1fr) }
+html.phone #quick #qError { grid-area: error }
+html.phone #quick .aux-foot { grid-area: foot; flex-wrap: nowrap }
+html.phone #quick .q-list { overflow: auto; overscroll-behavior: contain }
+html.phone #quick .q-input { margin: 6px 8px; padding: 0 8px; flex: none }
+html.phone #quick .q-input:focus-within { outline: 1px solid var(--jade) }
+html.phone #quick #qCount { padding: 0 12px 4px }
+html.phone #quick #qItems { min-height: 56px; overscroll-behavior: auto }
+html.phone #quick #qItems button { min-height: 48px; padding: 4px 12px }
+html.phone #quick #qNew { flex: none; min-height: 44px }
+html.phone #quick .q-form { padding: 8px var(--dialog-pad) 16px }
+html.phone #quick .link-preview { padding: 8px; gap: 8px }
+html.phone #quick .link-preview strong { margin: 0; font-size: 17px }
+html.phone #quick .q-types, html.phone #quick .q-form label { margin-top: 8px }
+html.phone #quick .q-types label { margin-top: 0 }
+html.phone #quick :is(#qContinue,.ack) { display: flex; align-items: center; gap: 4px; min-height: 44px }
+html.phone #quick :is(#qContinue,.ack) input { flex: none; width: 20px; height: 20px; margin: 0 }
+html.phone #quick #qSave { white-space: normal; max-width: 48% }
+
+html.phone #families .family-search { margin: 4px var(--dialog-pad) 8px; flex: none }
+html.phone #families .family-list { gap: 0 12px; padding: 0 var(--dialog-pad) 12px }
+html.phone #families .family-list button { padding-inline: 4px; gap: 4px }
+html.phone #groupEditor .ge-work { min-height: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr) }
+html.phone #groupEditor .ge-catalog { padding: 4px 8px 0; overflow: auto }
+html.phone #groupEditor .ge-detail { padding: 4px var(--ge-pad) 0 }
+html.phone #groupEditor :is(.ge-tabs,.ge-search,.ge-carry) { margin-bottom: 4px }
+html.phone #groupEditor .ge-tabs button { padding-inline: 4px; white-space: normal }
+html.phone #groupEditor .ge-scroll { min-height: 92px; overscroll-behavior: auto }
+html.phone #groupEditor .ge-actions { flex-wrap: wrap; padding-block: 2px }
+html.phone #groupEditor .ge-order button { padding-inline: 6px; gap: 2px }
+html.phone #groupEditor #geSheet { min-height: 184px }
+html.phone #groupEditor .ge-name h3 { max-height: 72px }
+html.phone #geConfirm[open] { padding: 12px 12px 0 }
+html.phone #geConfirm p { margin: 6px 0; max-height: min(68px, var(--dialog-height) * .14) }
+html.phone #geConfirm #geTargets { min-height: 0; max-height: none }
+html.phone #geConfirm .ge-foot { padding-inline: 0 }
+
+html.phone #catalogReader .rd-field { margin: 8px; padding-inline: 8px }
+html.phone #catalogReader .rd-field kbd { display: none }
+html.phone #catalogReader #readerHead { gap: 8px; padding: 8px var(--rd-pad) }
+html.phone #readerHead .rd-heading { display: flex; align-items: baseline; gap: 8px }
+html.phone #readerHead .rd-heading small { flex: none }
+html.phone #catalogReader #readerName { margin: 0; font-size: 21px; max-height: 2.8em; overflow: auto }
+html.phone #readerHead .rd-actions { width: 100%; gap: 4px }
+html.phone #readerHead .rd-actions button { padding-inline: 4px; gap: 4px; white-space: normal }
+html.phone #readerContent { gap: 12px; padding: 8px var(--rd-pad) 16px }
+html.phone #readerContent .rd-relation { grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto }
+html.phone #readerContent [data-reader-jump] { gap: 4px }
+html.phone #catalogReader :is(#readerList,#readerContent) button span { min-width: 0 }
+
+@media (min-width: 681px) {
+  html.phone #aux .area-editor { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); grid-template-rows: auto auto 1fr auto auto }
+  html.phone #aux .area-editor fieldset { grid-row: 2 / 4 }
+  html.phone #aux .area-padding { grid-row: 4 }
+  html.phone #aux #areaInfo { grid-row: 5 }
+  html.phone #aux :is(.area-tools,.area-query) { grid-column: 2 }
+  html.phone #aux #areaList { grid-area: 3 / 2 / 6; height: clamp(116px, var(--dialog-height) - 244px, 360px) }
+  html.phone #groupEditor #geSheet:has(.ge-columns) {
+    --member-tools: 0px;
+    --carry: 0px;
+    display: grid;
+    min-height: calc(240px + var(--member-tools) + var(--carry));
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  }
+  html.phone #groupEditor #geSheet:has(.ge-carry) { --carry: 48px }
+  html.phone #groupEditor #geSheet[data-pane=add] { --member-tools: 50px }
+  html.phone #groupEditor #geSheet[data-pane=add]:has(.ge-batch:not([hidden])) { --member-tools: 94px }
+  html.phone #groupEditor #geSheet > :not(.ge-name,.ge-order) { grid-column: 1 / -1 }
+  html.phone #groupEditor .ge-carry { grid-row: 2 }
+  html.phone #groupEditor .ge-switch { grid-row: 3 }
+  html.phone #groupEditor .ge-columns { grid-row: 4 }
+  html.phone #groupEditor .ge-actions { grid-row: 5 }
+  html.phone #groupEditor .ge-name { gap: 6px }
+  html.phone #groupEditor .ge-name label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%) }
+  html.phone #groupEditor #geName { width: 100%; font-size: 17px; padding: 6px 8px }
+  html.phone #groupEditor #gePosition { margin-inline: 6px }
+}
+
+@media (max-width: 680px) {
+  html.phone #formPanel [data-reverse] { margin-top: 0 }
+  html.phone #quick[open] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'title' 'tabs' 'work' 'error' 'foot';
+  }
+  html.phone #quick .q-work { display: block; overflow: auto; overscroll-behavior: contain }
+  html.phone #quick .q-list { height: clamp(162px, var(--dialog-height) * .32, 232px); border: none; overscroll-behavior: auto }
+  html.phone #quick #qCount { display: none }
+  html.phone #quick .q-form { overflow: visible }
+  html.phone #quick #qContinue { font-size: 13px; line-height: 1.4 }
+  html.phone #quick .aux-foot { padding-inline: 6px; gap: 4px }
+  html.phone #quick .aux-foot button { padding-inline: 6px }
+  html.phone #quick .q-directions { margin-block: 0 4px }
+  html.phone #groupEditor #geSheet:has(.ge-columns) { min-height: 398px }
+  html.phone #groupEditor #geSheet:has(.ge-carry) { min-height: 446px }
+  html.phone #groupEditor .ge-foot { gap: 4px; flex-wrap: wrap }
+  html.phone #groupEditor #geStatus { order: -1; padding-inline: 0 }
+  html.phone #groupEditor .ge-actions button { gap: 2px; padding-inline: 4px }
+  html.phone #families header button, html.phone #catalogReader .rd-bar button { padding-inline: 4px; gap: 4px }
+  html.phone #catalogReader .rd-bar { gap: 4px; padding-inline: 8px }
+  html.phone #catalogReader #readerTitle { font-size: 18px; margin-left: 4px }
+}
+@media (max-width: 440px) {
+  html.phone dialog[open] :is(.ed-foot,.aux-foot,footer) button { padding-inline: 6px }
+  html.phone #formPanel .ed-foot .ico, html.phone #pairView footer .ico { display: none }
+  html.phone #formPanel .ed-id { grid-template-columns: minmax(0, 1fr) }
+  html.phone #readerHead .rd-actions { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  html.phone #readerHead .rd-actions .ico { display: none }
+}
+
+/* 软键盘弹起时媒体查询不一定更新，按实测高度给输入区留出空间。 */
+html.phone.ime dialog[open]:is(#formPanel,#aux,#quick,#families,#groupEditor,#geConfirm,#catalogReader,#pairView) {
+  --dialog-pad: 8px;
+  --dialog-bottom: 0px;
+}
+html.phone.ime dialog[open] :is(.ed-head,.aux-head,.q-head,.ge-head,#catalogReader .rd-bar,header,.ed-foot,.aux-foot,footer) { padding-block: 0 }
+html.phone.ime dialog[open] textarea,
+html.phone.ime #formPanel .ed-analysis textarea {
+  max-height: clamp(60px, var(--dialog-height) - 120px, 260px);
+  padding-block: 6px;
+}
+html.phone.ime #quick #qCount, html.phone.ime #groupEditor .ge-head small { display: none }
+html.phone.ime #groupEditor .ge-head { display: flex }
+html.phone.ime #groupEditor .ge-detail, html.phone.ime #groupEditor .ge-catalog { scroll-padding-block: 0 }
+html.phone.ime #families .family-search, html.phone.ime #catalogReader .rd-field { margin-block: 4px }
+
+@media (min-width: 600px) {
+  html.phone.ime #formPanel [data-editor], html.phone.ime #aux form,
+  html.phone.ime #groupEditor[open], html.phone.ime #quick[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'title foot' 'work work' 'error error';
+  }
+  html.phone.ime dialog[open] :is(.ed-head,.aux-head,.q-head,.ge-head) {
+    grid-area: title;
+    border-bottom: 1px solid var(--line);
+    justify-content: flex-start;
+  }
+  html.phone.ime dialog[open] :is(.ed-head,.aux-head,.q-head) button { order: -1; margin: 0 }
+  html.phone.ime dialog[open] :is(.ed-body,.aux-body,.ge-work) { grid-area: work }
+  html.phone.ime dialog[open] :is(.formError,form > .warning,#geWarning) { grid-area: error }
+  html.phone.ime dialog[open] :is(.ed-foot,.aux-foot,.ge-foot) {
+    grid-area: foot;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: nowrap;
+  }
+  html.phone.ime dialog[open] :is(.ed-body,.aux-body,.q-form) { scroll-padding-block: 0; padding-block: 4px }
+  html.phone.ime dialog[open] textarea, html.phone.ime #formPanel .ed-analysis textarea {
+    max-height: clamp(48px, var(--dialog-height) - 70px, 220px);
+  }
+  html.phone.ime #quick .q-directions, html.phone.ime #quick .q-head .folio { display: none }
+  html.phone.ime #quick .q-work { display: grid; grid-template-rows: minmax(0, 1fr) }
+  html.phone.ime #quick .q-input { margin-block: 2px }
+  html.phone.ime #quick #qSave { max-width: none }
+  html.phone.ime #quick .q-list, html.phone.ime #families .family-list { scroll-padding-block: 0 }
+  html.phone.ime #families[open] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  html.phone.ime #families .family-search { margin-block: 2px; min-width: 0 }
+  html.phone.ime #families .family-list { grid-column: 1 / -1 }
+  html.phone.ime #groupEditor #geStatus { flex: 0 1 auto; max-width: 9em }
+  html.phone.ime #groupEditor [data-ge=new] { margin-left: 0; padding-inline: 4px }
+  html.phone.ime #geConfirm[open]:has(#geTargets) {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'title foot' 'search targets' 'hint targets';
+    gap: 4px 8px;
+    padding: 0 8px 4px;
+    height: var(--dialog-height);
+  }
+  html.phone.ime #geQuestion { grid-area: title; align-self: center }
+  html.phone.ime #geConfirm .ge-search { grid-area: search; margin: 0 }
+  html.phone.ime #geTargets { grid-area: targets }
+  html.phone.ime #geConfirm h2 + p { display: none }
+  html.phone.ime #geConfirm p[role=status] { grid-area: hint; min-height: 0; max-height: none; margin: 0 }
+}

@@ -145,10 +145,12 @@ export function mountReader({getView, reveal, edit, editEdge, associate, compare
     show(n, position);
     find('#readerName')?.focus({preventScroll: true});
   }
-  function index() {
+  function index(focusQuery = true) {
     dialog.dataset.pane = 'index';
-    query.focus();
-    query.select();
+    if (focusQuery) {
+      query.focus();
+      query.select();
+    }
     list.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'});
   }
   function refresh() {
@@ -172,7 +174,7 @@ export function mountReader({getView, reveal, edit, editEdge, associate, compare
     if (!dialog.open) dialog.showModal();
     show(records.has(current) ? current : first, saved);
     const focus = query.getClientRects().length ? (saved ? list.querySelector('[aria-current]') : query) : find('#readerName');
-    focus?.focus({preventScroll: true});
+    if (focus !== query || !document.documentElement.classList.contains('phone')) focus?.focus({preventScroll: true});
   }
 
   const live = bindSearch(query, refresh);
@@ -182,7 +184,7 @@ export function mountReader({getView, reveal, edit, editEdge, associate, compare
     if (!button) return;
     const {readerAction: key, readerN, readerJump, a, b} = button.dataset;
     if (key === 'close') return close();
-    if (key === 'index') return index();
+    if (key === 'index') return index(!document.documentElement.classList.contains('phone'));
     if (key === 'reset') {
       query.value = '';
       live.reset();

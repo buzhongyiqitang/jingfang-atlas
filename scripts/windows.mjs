@@ -8,7 +8,7 @@ import {loadSdk} from '../native/webview2.mjs';
 import {classic, seedProject, seedBytes, seedDigest, seedName} from './seed.mjs';
 
 const root = resolve(import.meta.dirname, '..');
-const exe = '方剂图谱 1.0.0.exe';
+const exe = '方剂图谱 1.1.0.exe';
 const dist = join(root, 'dist');
 const out = join(dist, 'windows');
 const notices = ['LICENSE.txt', 'NOTICE.txt'];

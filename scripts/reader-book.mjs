@@ -45,7 +45,8 @@ const indexHtml=[...seeds.values()].sort((a,b)=>a.n-b.n).map(r=>{
   const groups=members(r.n),links=pairs.filter(e=>e.a===r.n||e.b===r.n);
   const locs=groups.map(g=>`${esc(g.label)} · ${esc(db.collectionSections[g.ids[0]].find(s=>s.members.includes(r.n)).name)}`);
   const related=links.map(e=>`<a href="#p${key(e)}">与${names(e.a===r.n?e.b:e.a)}对照</a>`).join('　');
-  return `<details data-row data-id="${r.n}"><summary>${line(r.n)}<span>${groups.map(g=>esc(g.label)).join('、')||'未归群'}</span><em>${links.length?links.length+' 对照':''}</em></summary><div class="read"><p class="comp">${esc(sheetText(r,'comp'))}</p><p>${esc(sheetText(r,'original'))||'本库未录原文'}</p><small>${locs.join('　')}</small>${related?`<p>${related}</p>`:''}</div></details>`;
+  const analysis=sheetText(r,'analysis');
+  return `<details data-row data-id="${r.n}"><summary>${line(r.n)}<span>${groups.map(g=>esc(g.label)).join('、')||'未归群'}</span><em>${links.length?links.length+' 对照':''}</em></summary><div class="read"><p class="comp">${esc(sheetText(r,'comp'))}</p><p>${esc(sheetText(r,'original'))||'本库未录原文'}</p>${analysis?`<h3>方解 · 整理稿</h3><p>${esc(analysis)}</p>`:''}<small>${locs.join('　')}</small>${related?`<p>${related}</p>`:''}</div></details>`;
 }).join('');
 const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>经方对读 · 方群与方证</title>
 <style>

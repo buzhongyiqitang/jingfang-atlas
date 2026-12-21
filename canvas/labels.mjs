@@ -168,7 +168,7 @@ export function atlasLabels(scene, model, draw) {
   }).sort((a,b) => Number(b.seal)-Number(a.seal) || b.p.weight-a.p.weight || a.p.n-b.p.n);
   const placed = place(entries,dots,paper,overview);
   visibility(placed,dots,overview);
-  const visible = [];
+  const visible = new Map();
   for (const e of placed) {
     const {p,lines,portal} = e, node = scene.nodes.get(p.n);
     if (!node) continue;
@@ -188,17 +188,25 @@ export function atlasLabels(scene, model, draw) {
       draw(text,'title',{},`查看${e.name}的衍方`);
     }
     for (const [i,value] of lines.entries()) draw(text,'tspan',{x:0,y:(i-(lines.length-1)/2)*1.15+'em'},value);
-    const always = pinned || e.seal || model.active===p.n || scene.selected.has(p.n) || (overview && p.rank && p.rank<=3);
-    visible.push({e,node,text,line,always});
+    const always = pinned || e.seal || (overview && p.rank && p.rank<=3);
+    visible.set(p.n,{e,node,text,line,always});
+    if (model.phone) node.caption = {lines,portal,motion(s) {
+      if (!always && !scene.selected.has(p.n) && scene.active!==p.n && s<e.show*.94) return null;
+      return {...projected(e,s),size:font(e,s)/s};
+    }};
   }
 
   // 平移只改变 world 的 transform。由最外层 SVG 连续裁切，包括节点已出界而标签仍可见的情形。
   let lastScale;
-  return ({s}) => {
-    if (s===lastScale) return;
+  return ({s}, dirty) => {
+    const same = s===lastScale;
+    if (same && !dirty) return;
     lastScale = s;
-    for (const {e,node,text,line,always} of visible) {
-      const t = always ? 1 : Math.min(1, Math.max(0, (s/e.show-.88)/.12));
+    const entries = same ? Array.from(dirty,n=>visible.get(n)).filter(Boolean) : visible.values();
+    for (const {e,node,text,line,always} of entries) {
+      const fixed = always || scene.selected.has(e.p.n) || (scene.active === undefined ? model.active : scene.active) === e.p.n;
+      const t = fixed ? 1 : Math.min(1, Math.max(0, (s/e.show-.88)/.12));
+      if (!t && !node.label && text.style.display==='none') continue;
       text.style.display = t ? '' : 'none';
       text.style.opacity = String(t*t*(3-2*t));
       text.style.pointerEvents = t<.5 ? 'none' : '';

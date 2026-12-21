@@ -29,6 +29,15 @@ playwright-report/
 *.key
 *.pfx
 *.pem
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+*.idsig
+local.properties
+.gradle/
+signing.properties
 *.env
 .env.*
 .vs/

@@ -125,6 +125,7 @@ export function openGroupEditor({families,index,lib,settings,save,done,initialId
   function renderSheet() {
     memberSearch=null;
     box.dataset.view=current?'detail':'list';
+    if(document.documentElement.classList.contains('phone'))$('.ge-detail').scrollTop=0;
     if(!current){sheet.innerHTML=empty(trash?'没有已删除的方群。':rows.length?'新建方群，加入要一起研读的方剂。':'方库为空，请先添加方剂。');return}
     if(trash){
       sheet.innerHTML=`<div class="ge-name"><h3>${esc(current.label)}</h3>${action('restore','undo','恢复方群')}</div>
@@ -213,6 +214,7 @@ export function openGroupEditor({families,index,lib,settings,save,done,initialId
     let target,targetSearch;
     const confirm=prompt.querySelector('[data-ge=confirm]');
     if(merge){
+      if(document.documentElement.classList.contains('phone'))prompt.querySelector('[data-ge=back]').autofocus=true;
       const targets=dir.all.filter(g=>g.id!==current.id);
       const items=prompt.querySelector('#geTargets'), find=prompt.querySelector('input'), hint=prompt.querySelector('[role=status]');
       const render=()=>{
@@ -257,7 +259,14 @@ export function openGroupEditor({families,index,lib,settings,save,done,initialId
     if(geGroup&&groupFilter.sync()||(geAdd||ge==='batch')&&memberSearch?.sync())return;
     if(ge==='close'||ge==='cancel'){box.close();return}
     if(ge==='reset'){confirmChange('reset');return}
-    if(ge==='members'||ge==='add'){pane(ge);if(ge==='add')$('#geFind').focus();return}
+    if(ge==='members'||ge==='add'){
+      pane(ge);
+      if(ge==='add'){
+        if(document.documentElement.classList.contains('phone'))$('#geFind').scrollIntoView({block:'nearest'});
+        else $('#geFind').focus();
+      }
+      return;
+    }
     if(ge==='carry'||geAdd){add([geAdd?Number(geAdd):member]);return}
     if(ge==='batch'){add(matches.map(r=>r.n));return}
     const row=b.closest('[data-ge-row]');

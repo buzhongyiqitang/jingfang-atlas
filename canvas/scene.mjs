@@ -284,7 +284,7 @@ function route(parent, pair, points, info, focus, selected, marker) {
     wire.setAttribute('d', d);
   }
   update(false);
-  return { ...pair, g, update };
+  return { ...pair, g, wire, tone, update };
 }
 
 // 同一对方可以既有演化又有对照。沿有向线的反侧另起弧，两端同样留白。
@@ -319,7 +319,18 @@ function comparison(parent, record, from, to, parallel, points, names, active) {
     line.setAttribute('d', d);
   }
   update(false);
-  return {from, to, update};
+  return {from, to, update, g, line, record};
+}
+
+// sceneVersion 是 app 的不可变工程快照。切库、编辑、撤销或恢复会换快照，
+// 点读只换选中项和对照线。无版本契约的调用仍走完整 paint。
+const sameList = (a,b) => a===b || (a?.length===b?.length && a?.every((v,i)=>v===b[i]));
+export function canReuse(prev,next) {
+  if (!prev?.phone || !next.phone || !next.sceneVersion || prev.sceneVersion!==next.sceneVersion ||
+      prev.focus || next.focus || next.districts || prev.districts) return false;
+  return ['libraryId','scope','mode','atlas','familyRoot','panorama','lines','showZones','freeBoard','readOnly']
+    .every(key=>prev[key]===next[key]) && sameList(prev.nodes,next.nodes) && sameList(prev.visible,next.visible) &&
+    sameList(prev.edges,next.edges) && sameList(prev.layoutEdges,next.layoutEdges);
 }
 
 export function paint(world, model, marker, portrait = false) {
@@ -380,12 +391,15 @@ export function paint(world, model, marker, portrait = false) {
   }
   const obstacles = model.freeBoard ? points : routingPoints(points, zones);
   const comparisons = [];
-  for (const item of model.comparisons ?? []) {
+  function addComparison(item,active) {
     const from = endpoint(item.a), to = endpoint(item.b);
-    if (!from || !to || from === to) continue;
+    if (!from || !to || from === to) return;
     const parallel = pairs.get(JSON.stringify([from.n, to.n])) ?? pairs.get(JSON.stringify([to.n, from.n]));
-    comparisons.push(comparison(comparisonLayer, item, from, to, parallel, obstacles, names, model.active));
+    comparisons.push(comparison(comparisonLayer, item, from, to, parallel, obstacles, names, active));
   }
+  for (const item of model.comparisons ?? []) addComparison(item,model.active);
+  let records = model.comparisons;
+  const incident = new Map();
   let shown=0;
   const ordered = [...pairs.values()];
   if (model.familyRoot && !model.districts) {
@@ -395,6 +409,10 @@ export function paint(world, model, marker, portrait = false) {
   }
   for (const pair of ordered) {
     const edge = route(edgeLayer, pair, obstacles, info, focus, selected, marker);
+    if (model.phone) for (const {a,b} of pair.edges) for (const n of [a,b]) {
+      if (!incident.has(n)) incident.set(n,[]);
+      incident.get(n).push(edge);
+    }
     if(model.panorama){
       const match=pair.edges.some(e=>e.a===model.active||e.b===model.active);
       const show=model.lines==='all'||match||pair.edges.some(isStep)||(focus&&pair.edges.some(e=>focus.links.has(e)));
@@ -411,7 +429,7 @@ export function paint(world, model, marker, portrait = false) {
     const name = names.get(n);
     const g = stamp(nodeLayer, p, name, tone, selected.has(n), reviewed.has(n), focus && !focus.nodes.has(n), model.active === n, model.readOnly);
     if(p.frame){g.dataset.inFrame=p.frame.id;if(p.lead)g.classList.add('representative')}
-    const node={g,p,box:nodeBounds(p,name)};
+    const node={g,p,tone,box:nodeBounds(p,name)};
     if(!model.atlas){
       const pin=model.labelPins?.[`${model.mode}-${n}`];
       if(pin){
@@ -431,17 +449,21 @@ export function paint(world, model, marker, portrait = false) {
     }
   }
   world.replaceChildren(batch);
-  const scene = { all, visible, points, selected, zones, owners, nodes, names, relations, comparisons, endpoint, portrait, districts, shown };
+  const scene = { all, visible, points, selected, zones, owners, nodes, names, relations, comparisons, endpoint, portrait, districts, shown, active:model.active };
   if (model.atlas || (background && zones.size) || model.regions?.length) {
     const labels = model.atlas ? atlasLabels(scene, model, draw) : null;
-    scene.label=(camera,view)=>{
+    let lastScale;
+    scene.label=(camera,view,dirty)=>{
+      if (camera.s===lastScale && !dirty) return;
+      const resized = camera.s!==lastScale;
+      lastScale = camera.s;
       for(const d of districts.values()) d.resize(camera.s);
-      labels?.(camera,view);
+      labels?.(camera,dirty);
       if (background && zones.size) {
         scene.refreshZones = () => updateZones(scene,camera.s);
         scene.refreshZones();
       }
-      if (model.regions?.length) {
+      if (resized && model.regions?.length) {
         scene.refreshRegions = () => {
           paintRegions(underlay,regionHeaders,scene,model,camera,view,draw);
         };
@@ -449,6 +471,51 @@ export function paint(world, model, marker, portrait = false) {
       }
     };
   }
+  if (model.phone) scene.reselect = next => {
+    const dirty = new Set([...selected, ...next.selected, scene.active, next.active]);
+    selected.clear();
+    for (const n of next.selected) selected.add(n);
+    scene.active=next.active;
+    const routes=new Set();
+    for (const n of dirty) {
+      for (const edge of incident.get(n)??[]) routes.add(edge);
+      const node=nodes.get(n);
+      if (!node) continue;
+      node.g.classList.remove('search-located');
+      node.g.classList.toggle('picked',selected.has(n));
+      node.g.classList.toggle('active',n===next.active);
+      node.g.setAttribute('aria-pressed',selected.has(n));
+    }
+    if (model.freeBoard) for (const n of selected) {
+      const node=nodes.get(n);
+      if (node) nodeLayer.append(node.g);
+    }
+    for (const {g,wire,edges} of routes) {
+      wire.classList.toggle('strong',edges.some(e=>selected.has(e.a)||selected.has(e.b)));
+      if (!model.panorama) continue;
+      const match=edges.some(e=>e.a===next.active||e.b===next.active);
+      g.classList.toggle('traced',match);
+      const show=model.lines==='all'||match||edges.some(isStep);
+      if (show===!g.style.display) continue;
+      scene.shown+=show ? edges.length : -edges.length;
+      g.style.display=show?'':'none';
+      g.setAttribute('tabindex',show?'0':'-1');
+    }
+    for (const z of zones.values()) {
+      const picked=z.members.every(n=>selected.has(n));
+      z.g.classList.toggle('selected',picked);
+      z.frame?.classList.toggle('selected',picked);
+    }
+    if (!sameList(records,next.comparisons)) {
+      records=next.comparisons;
+      comparisonLayer.replaceChildren();
+      comparisons.length=0;
+      for (const item of records??[]) addComparison(item,next.active);
+    } else for (const {g,record} of comparisons) {
+      g.classList.toggle('current',record.a===next.active||record.b===next.active);
+    }
+    return dirty;
+  };
   return scene;
 }
 

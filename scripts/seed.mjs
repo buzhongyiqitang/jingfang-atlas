@@ -4,7 +4,16 @@ import {readFileSync} from 'node:fs';
 import {createProject} from '../domain/project.mjs';
 
 const sha = data => createHash('sha256').update(data).digest('hex');
-export const classic = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
+export const v100Catalog = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
+export const v100Digest = sha(JSON.stringify(v100Catalog));
+assert.equal(v100Digest,'ab3c503c02d7ba7751d0c1b5fa87f22d479a560290006b31db14cab024d5cc67','1.0.0 公开底本不应被覆盖');
+const analyses = JSON.parse(readFileSync(new URL('../data/explanations.json',import.meta.url),'utf8'));
+export const classic = structuredClone(v100Catalog);
+for(const [id,value] of Object.entries(analyses)) {
+  const row=classic.nodes.find(r=>String(r.n)===id);
+  assert(row && typeof value==='string' && value.trim() && value.length<=20000,`方解内容无效：${id}`);
+  row.analysis=value.trim();
+}
 export const seedDigest = sha(JSON.stringify(classic));
 // 兼容两代已经附带底本的个人工程。这里只保留摘要，不把旧底本发布到仓库。
 export const legacyDigest = '1f9fdf9824cf6460d4a1ff7912cf67379da56f03919ebbe95db2aad83ea4dbd9';

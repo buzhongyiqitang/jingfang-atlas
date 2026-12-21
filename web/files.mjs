@@ -1,7 +1,8 @@
 import {$, esc} from '../src/ink.mjs';
+import {native,saveDocument,draft} from './android.mjs';
 
 const maxBytes = 24 * 1024 * 1024;
-const key = `jfgraph:1.0.0:${location.pathname}`;
+const key = `jfgraph:1.1.0:${location.pathname}`;
 const classicName = '经典经方库', blankName = '未命名图谱';
 const guideText = `<p>离线版不需要联网。可新建空白库，也可以打开经典经方库.jfgraph。</p>
   <p><b>旧版工程：</b>未附底本的旧稿，请先用旧版程序另存为附带原底本的 .jfgraph 工程，再用本版打开。标有“旧版底本”的工程和备份仍附带原底本，请勿公开分享。</p>
@@ -23,18 +24,27 @@ function pick() {
 
 export function documents({project, reset, readUI, confirm, alert, toast}) {
   let name = project.generic ? blankName : classicName, dirty = false, busy = false, temporary = true;
-  const guide = () => confirm('离线版 · 保存与打开', guideText);
+  let revision=0;
+  const guide = () => native?confirm('保存与打开','<p>点保存，通过系统文件选择器另存工程。打开工程时，选择 .jfgraph 或 JSON 备份。最近提交的内容保留在本机，清除应用数据或卸载会删除本地草稿，请另存至文档目录。</p>'):confirm('离线版 · 保存与打开', guideText);
+  function rememberNative(){
+    const serial=++revision;
+    const saved={name,dirty,data:project.dump(),ui:readUI()};
+    draft('write',saved).then(()=>{if(serial===revision)temporary=true},()=>{
+      if(serial===revision){temporary=false;mark();toast('本机草稿未保存，请用左上角保存到系统文件夹。')}
+    });
+  }
   function mark() {
     const status = $('#saveState');
-    status.textContent = dirty ? (temporary ? '仅本页暂存 · Ctrl+S 下载工程' : '暂存失败 · 请立即下载工程') : '离线版 · Ctrl+S 下载工程副本';
+    status.textContent = native ? (dirty?(temporary?'本机有草稿 · 请另存工程':'暂存失败 · 请保存工程'):'工程保留在本机') : dirty ? (temporary ? '仅本页暂存 · Ctrl+S 下载工程' : '暂存失败 · 请立即下载工程') : '离线版 · Ctrl+S 下载工程副本';
     status.classList.toggle('fail', dirty && !temporary);
     status.title = '关闭前请确认下载完成；点击工程名查看离线版保存说明';
     $('#docName').textContent = (dirty ? '● ' : '') + (project.privateCatalog ? '[旧版底本] ' : '') + name;
-    document.title = `${dirty ? '* ' : ''}${name} · 方剂图谱 V1.0.0 离线版`;
+    document.title = `${dirty ? '* ' : ''}${name} · 方剂图谱 V1.1.0${native?'':' 离线版'}`;
   }
   function changed(edit = true) {
     if (!edit) return;
     dirty = true;
+    if(native){rememberNative();mark();return}
     try {
       sessionStorage.setItem(key, JSON.stringify({name, dirty, data: project.dump(), ui: readUI()}));
       temporary = true;
@@ -46,20 +56,21 @@ export function documents({project, reset, readUI, confirm, alert, toast}) {
   }
   function clean() {
     dirty = false;
+    if(native){rememberNative();mark();return}
     try { sessionStorage.removeItem(key); } catch { /* Storage is optional on file: URLs. */ }
     mark();
   }
   async function init() {
     let text;
-    try { text = sessionStorage.getItem(key); } catch { temporary = false; }
+    try { text = native?await draft('read'):sessionStorage.getItem(key); } catch { temporary = false; }
     if (text) {
       try {
-        const saved = JSON.parse(text);
+        const saved = native?text:JSON.parse(text);
         (await project.inspect(saved.data)).commit();
         name = typeof saved.name === 'string' ? saved.name.slice(0, 128) : project.generic ? blankName : classicName;
-        dirty = true;
+        dirty = native?!!saved.dirty:true;
         reset(saved.ui || {});
-        toast('已恢复本标签页暂存，请下载工程副本。');
+        if(dirty)toast(native?'已恢复本机草稿，请另存工程。':'已恢复本标签页暂存，请下载工程副本。');
       } catch {
         dirty = false;
         reset({});
@@ -75,6 +86,13 @@ export function documents({project, reset, readUI, confirm, alert, toast}) {
     const a = document.createElement('a');
     const stem = name.replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, '_').slice(0, 100).replace(/[. ]+$/, '') || '方剂图谱';
     a.download = stem + (backup ? '.json' : '.jfgraph');
+    if(native){
+      const ok=await saveDocument(a.download,data);
+      if(!ok){toast('已取消，当前内容仍保留');return false}
+      if(backup){toast('已导出 JSON 备份');return false}
+      if(JSON.stringify(project.dump())!==data){toast('文件已写入，此后所做修改尚未导出。');return false}
+      clean();toast('工程已保存');return true;
+    }
     a.href = URL.createObjectURL(blob);
     try { a.click(); } finally { setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
     if (backup) { toast('已请求下载 JSON 备份，请核对下载列表。'); return false; }
@@ -85,7 +103,7 @@ export function documents({project, reset, readUI, confirm, alert, toast}) {
   }
   async function keep() {
     if (!dirty) return true;
-    const choice = await confirm('保留当前修改？', `<p>切换将替换「${esc(name)}」的修改和本页暂存。请先下载要保留的工程。</p>`, '先下载工程', '放弃修改');
+    const choice = await confirm('保留当前修改？', `<p>切换将替换「${esc(name)}」的修改和暂存。请先保存要保留的工程。</p>`, native?'先保存工程':'先下载工程', '放弃修改');
     return choice === 2 || (choice === 1 && await download());
   }
   async function open() {
@@ -105,7 +123,7 @@ export function documents({project, reset, readUI, confirm, alert, toast}) {
     name = label;
     reset({scope: 'all'});
     if (imported) changed(); else clean();
-    toast(imported ? '已导入，请下载新工程。' : '工程已打开。后续保存会下载新副本。');
+    toast(imported ? '已导入，请另存新工程。' : '工程已打开。后续保存可另存副本。');
   }
   async function start(classic) {
     if (classic && !project.hasClassic) return open();
@@ -136,6 +154,6 @@ export function documents({project, reset, readUI, confirm, alert, toast}) {
     if (document.querySelector('dialog[open]')) return toast('请先完成或取消当前操作。');
     if (!event.repeat) (key === 's' ? save : openFile)();
   }, true);
-  return {init, changed, guide, save, open: openFile, fresh: run(() => start(false)), classic: run(() => start(true)), export: run(() => download(true)),
+  return {init, changed, guide, save, get dirty(){return dirty},get busy(){return busy},open: openFile, fresh: run(() => start(false)), classic: run(() => start(true)), export: run(() => download(true)),
     renamed(value) { name = value; changed(); }, get name() { return name; }};
 }

@@ -133,19 +133,19 @@ export function stack(model, spread = 1, hero = null, plan = arrange(model)) {
 }
 
 // 正交取景按盘沿的投影包围框计算，横向旋转不会反复缩放。
-export function cameraFrame(layers, width, height, { yaw, pitch, scale, panX, panY }) {
+export function cameraFrame(layers, width, height, { yaw, pitch, scale, panX, panY, compact }) {
   const sp = Math.sin(pitch), cp = Math.cos(pitch);
   let left = 1, top = Infinity, bottom = -Infinity;
   const disks=layers.filter(l=>!l.shelf),aside=layers.filter(l=>l.shelf);
-  const narrow=width<640,large=aside.some(l=>l.count>8),activeShelf=aside.find(l=>l.focused);
+  const narrow=compact?width<height*1.35:width<640,large=aside.some(l=>l.count>8),activeShelf=aside.find(l=>l.focused);
   for (const { radius, y } of disks) {
     left = Math.max(left, radius);
     top = Math.min(top, -y * cp - radius * sp);
     bottom = Math.max(bottom, -y * cp + radius * sp);
   }
   if (!disks.length) top = bottom = 0;
-  const nav=narrow?0:Math.min(158,width*.19),navY=narrow?60:0;
-  const reserve=!aside.length?0:narrow?Math.min(150,height*(large?.25:.16)):activeShelf||!disks.length?(width-nav)*.61:Math.min(250,width*(large?.225:.16));
+  const nav=compact||narrow?0:Math.min(158,width*.19),navY=narrow&&!compact?60:0;
+  const reserve=!aside.length?0:compact&&!disks.length?(narrow?height:width):narrow?Math.min(150,height*(large?.25:.16)):activeShelf||!disks.length?(width-nav)*.61:Math.min(250,width*(large?.225:.16));
   const w=width-nav-(narrow?0:reserve),h=height-navY-(narrow?reserve:0);
   const insetX = Math.min(26,w*.08), insetY = Math.min(32,h*.08);
   const fit = Math.max(.001,Math.min((w / 2 - insetX) / left, (h - 2 * insetY) / Math.max(1, bottom - top)));
@@ -154,13 +154,17 @@ export function cameraFrame(layers, width, height, { yaw, pitch, scale, panX, pa
   for(const [i,l] of aside.entries()){
     const fraction=activeShelf&&aside.length>1?(l.focused?.76:.24):1/aside.length;
     const boxW=narrow?width*fraction-12:reserve-18;
-    const boxH=narrow?reserve-8:Math.min(l.count<5&&!l.focused?108:Math.max(100,height*fraction-26),height-20);
+    const boxH=narrow?reserve-8:compact?height*fraction-12:Math.min(l.count<5&&!l.focused?108:Math.max(100,height*fraction-26),height-20);
     const x=narrow?(i===0?6:width-boxW-6):width-boxW-10;
-    const y=narrow?height-navY-boxH-3:i===0?14:height-boxH-14;
+    const margin=compact?6:14;
+    const y=narrow?height-navY-boxH-3:i===0?margin:height-boxH-margin;
     trays.set(l.level,{x,y,w:boxW,h:boxH,r:l.radius});
   }
-  return { k, sp, cp, sy: Math.sin(yaw), cy: Math.cos(yaw), cx:nav+w/2+panX,
-    cyScreen:h/2+panY-(bottom+top)*k/2,trays,scale,panX,panY,width,height };
+  // 手机双指缩放围绕整个画布的中心计算，盘面和侧栏须使用同一原点。
+  const cx=compact?width/2+(w-width)*scale/2:nav+w/2;
+  const cy=compact?height/2+(h-height)*scale/2:h/2;
+  return { k, sp, cp, sy: Math.sin(yaw), cy: Math.cos(yaw), cx:cx+panX,
+    cyScreen:cy+panY-(bottom+top)*k/2,trays,scale,panX,panY,width,height };
 }
 
 export function project({x,y,z,level},frame) {

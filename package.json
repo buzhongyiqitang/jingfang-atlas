@@ -1,6 +1,6 @@
 {
   "name": "jingfang-atlas",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "方剂图谱：在一张图上读经方、比较方证、整理自己的方库",
   "private": true,
   "license": "UNLICENSED",
@@ -9,9 +9,11 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:windows": "npm run build && node scripts/windows.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "build:android": "npm run build && node scripts/android.mjs",
+    "test": "node --test tests/*.test.mjs canvas/*.test.mjs",
     "test:browser": "node tests/smoke.mjs",
-    "check": "npm test && npm run build && npm run test:browser"
+    "test:phone": "node tests/phone.mjs",
+    "check": "npm test && npm run build && npm run test:browser && npm run test:phone"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
