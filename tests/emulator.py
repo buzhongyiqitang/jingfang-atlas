@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import json
+import shlex
 import subprocess
 import time
 from xml.etree import ElementTree as xml
@@ -48,7 +49,18 @@ def locate(label):
 
 def tap(label):
     point = until(lambda:locate(label))
+    print('tap',label,point,flush=True)
     shell('input','tap',*map(str,point))
+
+def app_search():
+    # WebView 的 combobox 节点可能只提供搜索按钮，依按钮左侧的可见输入区定位。
+    x,y=until(lambda:locate('搜索'))
+    shell('input','tap',str(x-180),str(y))
+    until(lambda:any(n.get('focused')=='true' and n.get('class')=='android.widget.EditText' for n in tree())
+          or 'mInputShown=true' in shell('dumpsys','input_method') or 'mServedInputConnection=' in shell('dumpsys','input_method'),10)
+    shell('input','text','3')
+    capture('query')
+    tap('搜索')
 
 adb('wait-for-device',timeout=150)
 assert shell('getprop','ro.kernel.qemu')=='1' or shell('getprop','ro.boot.qemu')=='1'
@@ -62,9 +74,7 @@ print(shell('am','start','-W','-n',pkg+'/.MainActivity'))
 try:
     until(lambda:locate('松墨画布'))
     capture('start')
-    tap('搜索全库方剂')
-    shell('input','text','3')
-    shell('input','keyevent','66')
+    app_search()
     until(lambda:locate('方解'))
     tap('方解')
     until(lambda:locate('方解 · 整理稿'))
@@ -77,7 +87,7 @@ try:
     def exported():
         path = shell('find','/sdcard/Download','-name',"'*.jfgraph*'").splitlines()
         if not path: return None
-        raw=adb('exec-out','cat',path[0])
+        raw=adb('exec-out','cat',shlex.quote(path[0]))
         if not raw.endswith(b'}'): return None
         data=json.loads(raw)
         assert len(data['catalog']['nodes'])==625 and len([r for r in data['catalog']['nodes'] if r['analysis']])==446
@@ -92,5 +102,8 @@ try:
     print('PASS APK install, landscape, search, explanation, system document save and reopen')
 except Exception:
     capture('error')
-    print([(n.get('text','')[:32],n.get('content-desc','')[:24]) for n in tree() if n.get('text') or n.get('content-desc')][:25])
+    rows=tree()
+    print('UI',[(n.get('text','')[:32],n.get('content-desc','')[:24]) for n in rows if n.get('text') or n.get('content-desc')][:16])
+    print('Focus',[(n.get('class'),n.get('text','')[:30],n.get('bounds')) for n in rows if n.get('focused')=='true' or n.get('class')=='android.widget.EditText'])
+    print('Sheet',[(n.get('text','')[:32],n.get('bounds')) for n in rows if n.get('text')][-22:])
     raise
