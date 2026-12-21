@@ -8,12 +8,28 @@ export const v100Catalog = JSON.parse(readFileSync(new URL('../data/catalog.json
 export const v100Digest = sha(JSON.stringify(v100Catalog));
 assert.equal(v100Digest,'ab3c503c02d7ba7751d0c1b5fa87f22d479a560290006b31db14cab024d5cc67','1.0.0 公开底本不应被覆盖');
 const analyses = JSON.parse(readFileSync(new URL('../data/explanations.json',import.meta.url),'utf8'));
-export const classic = structuredClone(v100Catalog);
+export const v110Catalog = structuredClone(v100Catalog);
 for(const [id,value] of Object.entries(analyses)) {
-  const row=classic.nodes.find(r=>String(r.n)===id);
+  const row=v110Catalog.nodes.find(r=>String(r.n)===id);
   assert(row && typeof value==='string' && value.trim() && value.length<=20000,`方解内容无效：${id}`);
   row.analysis=value.trim();
 }
+export const v110Digest=sha(JSON.stringify(v110Catalog));
+assert.equal(v110Digest,'872e250d2b19fb0b87efda8703ee44f2fbf8611071763bfda3dd18f637d19cba','1.1.0 底本不应被覆盖');
+const readData=name=>JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url),'utf8'));
+const sheets=readData('sheets');
+const relations=readData('relations');
+assert.deepEqual(sheets.map(({n,name})=>[n,name]),v100Catalog.nodes.map(({n,name})=>[n,name]));
+assert.deepEqual(relations.edges.map(({a,b,t,types})=>[a,b,t,types]),v100Catalog.edges.map(({a,b,t,types})=>[a,b,t,types]));
+assert.deepEqual(relations.comparisons.map(({a,b,t})=>[a,b,t]),v100Catalog.comparisons.map(({a,b,t})=>[a,b,t]));
+// 旧公开工程的个人连线可能引用过旧版摘句或短方解。只用于验证，不混入现行方笺。
+const citationTexts={};
+for(const [i,row] of sheets.entries()){
+  const prior=v110Catalog.nodes[i];
+  const old=['original','analysis'].filter(k=>prior[k]&&!row[k].includes(prior[k])).map(k=>prior[k]);
+  if(old.length)citationTexts[row.n]=old;
+}
+export const classic={...structuredClone(v100Catalog),nodes:sheets,...relations,citationTexts};
 export const seedDigest = sha(JSON.stringify(classic));
 // 兼容两代已经附带底本的个人工程。这里只保留摘要，不把旧底本发布到仓库。
 export const legacyDigest = '1f9fdf9824cf6460d4a1ff7912cf67379da56f03919ebbe95db2aad83ea4dbd9';

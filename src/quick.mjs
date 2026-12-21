@@ -2,7 +2,7 @@ import {bindType,typeField} from './relationTypes.mjs';
 import {esc,icon,no} from './ink.mjs';
 import {bindSearch,searchIndex,relations,typing} from './match.mjs';
 import {evidence} from './panels.mjs';
-import {proofQuote,sheetText} from './clean.mjs';
+import {proofQuote,sheetText,doseNotice} from './clean.mjs';
 import {typeLabel} from '../audit/core/relations.mjs';
 
 export function comparisonChoices(v,n){
@@ -84,7 +84,7 @@ export function quick({v,base,citable=base.edges,n,up=false,target,newLinked=fal
     }else{
       const existing=rel.related.get(r.n),hidden=rel.hidden.get(r.n);
       const comp=sheetText(r,'comp');
-      if(comp)fields.innerHTML=`<div class="mini-comp"><p>${esc(comp)}</p></div>`;
+      if(comp)fields.innerHTML=`<div class="mini-comp"><p>${esc(comp)}</p>${/\d/.test(comp)?`<small>${esc(doseNotice)}</small>`:''}</div>`;
       if(existing){
         action=rel.ids.has(r.n)&&rel.ids.has(n)?'locate':'include';
         save.textContent=action==='locate'?(compare?'定位已有对照':'定位已有关系'):(compare?'加入画布并显示对照':'加入画布并显示关系');

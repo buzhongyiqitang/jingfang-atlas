@@ -99,8 +99,16 @@ try{
   assert.notEqual(await camera(),cam1);assert.equal(await q('dialog[open]').count(),0);
   await tap('#readingTools');await tap('[data-phone=edit]');assert.equal(await q('.jf-stage').getAttribute('data-touch'),'edit');await tap('[data-phone=finish]');
   assert.equal(await q('.jf-stage').getAttribute('data-touch'),'browse');
+  await find(201);
+  const card=classic.nodes.find(n=>n.n===201);
+  for(const key of ['comp','original','root','eye','force','method','pattern','analysis']){
+    const text=await q(`#inspector [data-field="${key}"]`).textContent();
+    assert.ok(text.replace(/\s/g,'').includes(card[key].replace(/\s/g,'')),key);
+  }
   await find(3);await tap('#inspector [data-tab="方解"]');
-  const content=classic.nodes.find(n=>n.n===3).analysis;assert(content.length>10);assert.equal((await q('.commentary .prose').allTextContents()).join('\n\n'),content);
+  const content=classic.nodes.find(n=>n.n===3).analysis;assert.equal(content.length,1776);assert.equal((await q('.commentary .prose').allTextContents()).join('\n\n'),content);
+  assert(await q('#inspector .sheet-content').evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>el.clientHeight&&el.scrollHeight-el.scrollTop-el.clientHeight<2}));
+  await q('#inspector .sheet-content').evaluate(el=>el.scrollTop=0);
   await photo('analysis');await tap('[data-act=explain]');await bounds('#formPanel [type=submit]');await closeDialog();
   await tap('#inspector [data-tab="关系"]');await tap('#inspector [data-act=up]');await bounds('#quick');await q('#qFind').fill('四逆散');
   assert.equal(await q('#qCount').textContent(),'1 方');await bounds('#qSave');await photo('quick');await tap('#qCancel');

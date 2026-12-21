@@ -2,7 +2,8 @@ import './checklist.css';
 import {esc, icon, no} from './ink.mjs';
 import {bindSearch, searchIndex, typing} from './match.mjs';
 import {isStep} from '../lenses/generation.mjs';
-import {comparisonSection} from './panels.mjs';
+import {comparisonSection,evidence} from './panels.mjs';
+import {sheetText,proofEntries,doseNotice} from './clean.mjs';
 
 const groups = {up: '演化上游', stem: '方干参照', down: '直接衍方', based: '以本方为方干'};
 const normalize = s => String(s).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
@@ -86,11 +87,24 @@ export function mountReader({getView, reveal, edit, editEdge, associate, compare
   function relation(edge, n) {
     const other = records.get(edge.a === n ? edge.b : edge.a);
     const label = esc((edge.types || [edge.t]).join(' / '));
+    const proof = proofEntries(edge);
     return `<div class="rd-relation">
       <button type="button" data-reader-jump="${other.n}"><small>${no(other.n)}</small><span>${esc(other.name)}</span></button>
       <span class="rd-kind">${label}</span>
       ${editEdge ? `<button type="button" data-reader-action="editEdge" data-a="${edge.a}" data-b="${edge.b}" aria-label="编辑关系：${esc(other.name)}">编辑关系</button>` : ''}
+      ${proof.length ? `<details class="rd-proof"><summary>依据 <small>${proof.length}</small></summary>${evidence(edge,false)}</details>` : ''}
     </div>`;
+  }
+
+  function sheetFields(row) {
+    const fields = [['comp','组成'],['original','原文'],['root','方干'],['eye','方眼'],['force','方势'],['method','法度'],['pattern','病属'],['analysis','方解']];
+    return fields.map(([key,label]) => {
+      const text = sheetText(row,key);
+      if (!text) return '';
+      const commentary = key === 'analysis' ? ' commentary' : '';
+      const body=key === 'analysis' ? text.split(/\n\s*\n/).map(part => `<p class="prose">${esc(part)}</p>`).join('') : `<div class="prose">${esc(text)}</div>`;
+      return `<section class="rd-text${commentary}" data-field="${key}"><h4>${label}</h4>${body}${key==='comp'&&!row.user?`<small>${doseNotice}</small>`:''}</section>`;
+    }).join('');
   }
 
   function show(n, position) {
@@ -126,7 +140,7 @@ export function mountReader({getView, reveal, edit, editEdge, associate, compare
       </section>`).join('');
       return sections && `<div class="rd-column">${sections}</div>`;
     }).join('');
-    content.innerHTML = comparisonSection(n, records, links.compare, links.hidden, comparisonsActions) +
+    content.innerHTML = sheetFields(selected) + comparisonSection(n, records, links.compare, links.hidden, comparisonsActions) +
       (direct || (links.compare.length ? '' : '<p class="rd-empty">暂无直接关系</p>'));
     content.scrollTop = position?.right ?? 0;
   }

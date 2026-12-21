@@ -1,6 +1,6 @@
 {
   "name": "jingfang-atlas",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "方剂图谱：在一张图上读经方、比较方证、整理自己的方库",
   "private": true,
   "license": "UNLICENSED",

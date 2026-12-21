@@ -2,7 +2,7 @@ import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
-import {classic, seedDigest, v100Digest, previousDigest, legacyDigest, seedName, seedBytes} from './seed.mjs';
+import {classic, seedDigest, v100Digest, v110Digest, previousDigest, legacyDigest, seedName, seedBytes} from './seed.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const read = path => readFileSync(resolve(root, path), 'utf8').replace(/\r\n?/g, '\n');
@@ -18,7 +18,7 @@ async function bundle(web) {
     write:false, bundle:true, minify:true, charset:'utf8', legalComments:'inline',
     format:'iife', target:'chrome124', platform:'browser', metafile:true,
     alias:{'@host':resolve(root, web?'web/host.mjs':'src/host.mjs')},
-    define:{__JF_WEB__:String(web), __JF_SEED_DIGEST__:JSON.stringify(seedDigest), __JF_V100_DIGEST__:JSON.stringify(v100Digest),
+    define:{__JF_WEB__:String(web), __JF_SEED_DIGEST__:JSON.stringify(seedDigest), __JF_V100_DIGEST__:JSON.stringify(v100Digest), __JF_V110_DIGEST__:JSON.stringify(v110Digest),
       __JF_V049_DIGEST__:JSON.stringify(legacyDigest), __JF_V052_DIGEST__:JSON.stringify(previousDigest)}
   });
   if (Object.keys(result.metafile.inputs).some(file => /\.(json|jfgraph)$/i.test(file))) {

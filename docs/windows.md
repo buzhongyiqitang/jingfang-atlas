@@ -1,8 +1,10 @@
-# 方剂图谱 1.1.0 · Windows 轻量版
+# 方剂图谱 1.2.0 · Windows 轻量版
 
 运行环境：Windows 10 / 11 x64、.NET Framework 4.8 或更高版本、[Microsoft Edge WebView2 Evergreen 运行时](https://developer.microsoft.com/microsoft-edge/webview2/#download) 141 或更高版本。轻量包不附浏览器引擎；缺少时请安装微软的 Evergreen Standalone Installer（x64）。运行程序无需 Node.js、Visual Studio 或 WebView2 SDK。
 
-将整个包解压到本机可写的新目录，双击 `方剂图谱 1.1.0.exe`。不要从压缩包、网络共享或符号链接中直接运行。`经典经方库.jfgraph` 与程序同级，作为只读底本；缺失或字节校验不符时，程序提供空白工作区。要保存改动，请另存个人工程，不要覆盖底本。
+将整个包解压到本机可写的新目录，双击 `方剂图谱 1.2.0.exe`。不要从压缩包、网络共享或符号链接中直接运行。`经典经方库.jfgraph` 与程序同级，作为只读底本；缺失或字节校验不符时，程序提供空白工作区。要保存改动，请另存个人工程，不要覆盖底本。
+
+升级前先在旧版另存个人工程，关闭旧版并保留原目录。新版不会自动读取其他目录的草稿。用 `Ctrl+O` 打开工程副本，核对批注及个人修改后再另存。只有旧版草稿时，可在工程菜单中选择“从文件导入旧版草稿副本…”，打开备份的 `Data/draft.json` 或 `Data/draft.json.bak`。
 
 ## 从源码构建
 
@@ -19,7 +21,7 @@ node scripts/windows.mjs
 构建成功后，`dist/windows/` 下应只有以下四项：
 
 ```text
-方剂图谱 1.1.0.exe
+方剂图谱 1.2.0.exe
 经典经方库.jfgraph
 WebView2-LICENSE.txt
 WebView2-NOTICE.txt
@@ -49,10 +51,10 @@ $ErrorActionPreference = 'Stop'
 $test = Join-Path $env:TEMP ('jingfang-' + [guid]::NewGuid().ToString('N'))
 foreach ($kind in 'full', 'empty') {
     $dest = New-Item -ItemType Directory -Force -Path (Join-Path $test $kind)
-    Copy-Item 'dist/windows/方剂图谱 1.1.0.exe','dist/windows/WebView2-*.txt' $dest.FullName
+    Copy-Item 'dist/windows/方剂图谱 1.2.0.exe','dist/windows/WebView2-*.txt' $dest.FullName
     $full = $kind -eq 'full'
     if ($full) { Copy-Item 'dist/windows/经典经方库.jfgraph' $dest.FullName }
-    $exe = Join-Path $dest.FullName '方剂图谱 1.1.0.exe'
+    $exe = Join-Path $dest.FullName '方剂图谱 1.2.0.exe'
     $proc = Start-Process -FilePath $exe -ArgumentList '--self-check' -Wait -PassThru
     $report = Get-Content (Join-Path $dest.FullName 'self-check.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $report | Select-Object ok, version, runtime, runtimeVersion, classic, nodes, wires, error
@@ -60,7 +62,7 @@ foreach ($kind in 'full', 'empty') {
 }
 ```
 
-`--self-check` 仅接受一个参数，退出码 `0` 表示该模式检查通过。自检还核对页面就绪、版本 `V1.1.0`、缩放比例与截图尺寸，在程序旁写入 `self-check.json`，成功截图时写入 `self-check.png`。带库应为 `classic=true`、625 个节点和 1074 条连线；无库应为 `classic=false`、节点和连线均为 0。**只看退出码无法区分空白工作区与完整方库。**
+`--self-check` 仅接受一个参数，退出码 `0` 表示该模式检查通过。自检还核对页面就绪、版本 `V1.2.0`、缩放比例与截图尺寸，在程序旁写入 `self-check.json`，成功截图时写入 `self-check.png`。带库应为 `classic=true`、625 个节点和 1074 条连线；无库应为 `classic=false`、节点和连线均为 0。**只看退出码无法区分空白工作区与完整方库。**
 
 ## 数据和常见问题
 

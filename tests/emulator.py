@@ -7,6 +7,8 @@ import time
 from xml.etree import ElementTree as xml
 
 pkg = 'com.buzhongyiqitang.jingfang'
+version = '1.2.0'
+opening = '基础的方子桂枝汤就是经方在阳旦法中最基础的代表方'
 out = Path('build/emulator')
 out.mkdir(parents=True, exist_ok=True)
 
@@ -62,6 +64,30 @@ def app_search():
     capture('query')
     tap('搜索')
 
+def explanation_visible():
+    # 标签和标题都叫“方解”，检查正文，兼容 WebView 按行拆分文字。
+    rows = tree()
+    for attr in ('text','content-desc'):
+        text = ''.join(n.get(attr,'') for n in rows)
+        if opening in re.sub(r'\s+', '', text):
+            return True
+    return False
+
+def check_catalog(catalog):
+    rows = catalog['nodes']
+    assert len(rows) == 625
+    fields = {'comp':625, 'original':569, 'root':200, 'eye':41, 'force':86,
+              'method':126, 'pattern':123, 'analysis':469}
+    for field, expected in fields.items():
+        count = sum(bool(row[field].strip()) for row in rows)
+        assert count == expected, (field,count,expected)
+    gui = next(row for row in rows if row['n'] == 3)
+    assert gui['name'] == '桂枝汤' and opening in gui['analysis']
+    assert gui['analysis'].endswith('则人身不过表里，气血不过阴阳耳！')
+    full = next(row for row in rows if row['n'] == 201)
+    for field in fields:
+        assert full[field].strip(), (201,field)
+
 def project_file():
     name='经典经方库.jfgraph'
     path='/sdcard/Download/'+name
@@ -72,7 +98,7 @@ def project_file():
     raw=dest.read_bytes()
     if not raw.endswith(b'}'): return None
     data=json.loads(raw)
-    assert len(data['catalog']['nodes'])==625 and sum(bool(r['analysis']) for r in data['catalog']['nodes'])==446
+    check_catalog(data['catalog'])
     assert data==json.loads((Path('dist')/name).read_bytes())
     print('saved',path,len(raw))
     return name
@@ -84,7 +110,10 @@ shell('wm','dismiss-keyguard')
 shell('settings','put','secure','show_ime_with_hard_keyboard','0')
 shell('wm','size','1080x2400')
 shell('wm','density','420')
-print(adb('install','-r','dist/jingfang-atlas-1.1.0.apk',timeout=90).decode())
+print(adb('install','-r',f'dist/jingfang-atlas-{version}.apk',timeout=90).decode())
+installed = shell('dumpsys','package',pkg)
+assert re.search(r'\bversionCode=10200\b',installed)
+assert re.search(r'\bversionName='+re.escape(version)+r'(?:\s|$)',installed)
 print(shell('am','start','-W','-n',pkg+'/.MainActivity'))
 try:
     until(lambda:locate('展开工具栏'))
@@ -98,9 +127,9 @@ try:
     app_search()
     until(lambda:locate('方解'))
     tap('方解')
-    until(lambda:locate('方解 · 整理稿'))
     tap('收起工具栏')
     until(lambda:locate('展开工具栏'))
+    until(explanation_visible)
     capture('explanation')
     tap('展开工具栏')
     tap('保存工程')
@@ -111,7 +140,7 @@ try:
     shell('input','tap',*map(str,save))
     until(lambda:locate('松墨画布'))
     print('Downloads',shell('ls','-la','/sdcard/Download'))
-    name=until(project_file,15)
+    name=until(project_file,30)
     tap('方库与工程')
     tap('打开工程或导入备份')
     until(lambda:'documentsui' in shell('dumpsys','activity','activities').lower())

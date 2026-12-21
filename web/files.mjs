@@ -2,6 +2,7 @@ import {$, esc} from '../src/ink.mjs';
 import {native,saveDocument,draft} from './android.mjs';
 
 const maxBytes = 24 * 1024 * 1024;
+// 沿用旧版键，同一标签页刷新升级时才能找回此前的修改。
 const key = `jfgraph:1.1.0:${location.pathname}`;
 const classicName = '经典经方库', blankName = '未命名图谱';
 const guideText = `<p>离线版不需要联网。可新建空白库，也可以打开经典经方库.jfgraph。</p>
@@ -39,7 +40,7 @@ export function documents({project, reset, readUI, confirm, alert, toast}) {
     status.classList.toggle('fail', dirty && !temporary);
     status.title = '关闭前请确认下载完成；点击工程名查看离线版保存说明';
     $('#docName').textContent = (dirty ? '● ' : '') + (project.privateCatalog ? '[旧版底本] ' : '') + name;
-    document.title = `${dirty ? '* ' : ''}${name} · 方剂图谱 V1.1.0${native?'':' 离线版'}`;
+    document.title = `${dirty ? '* ' : ''}${name} · 方剂图谱 V1.2.0${native?'':' 离线版'}`;
   }
   function changed(edit = true) {
     if (!edit) return;

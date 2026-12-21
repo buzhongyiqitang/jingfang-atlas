@@ -59,4 +59,26 @@ export function proofQuote(edge) {
   return '';
 }
 
+// Keep every distinct proof readable while avoiding the duplicated top-level copy
+// that older catalogs retained alongside proofs[].
+export function proofEntries(edge) {
+  const rows = edge ? [edge, ...(edge.proofs || [])] : [];
+  const seen = new Set();
+  return rows.filter(row => {
+    const quote = row?.user || row?.custom ? String(row?.quote ?? '') : catalogText(row?.quote);
+    const note = row?.user || row?.custom ? String(row?.note ?? '') : catalogText(row?.note);
+    const src = row?.user || row?.custom ? proofSource(row) : sourceText(row?.src);
+    const key = `${quote}\u0000${note}\u0000${src}\u0000${row?.kind ?? ''}`;
+    if (seen.has(key) || (!quote && !note && !src)) return false;
+    seen.add(key);
+    return true;
+  }).map(row => ({
+    ...row,
+    quote: row?.user || row?.custom ? String(row?.quote ?? '') : catalogText(row?.quote),
+    note: row?.user || row?.custom ? String(row?.note ?? '') : catalogText(row?.note),
+    src: row?.user || row?.custom ? proofSource(row) : sourceText(row?.src),
+  }));
+}
+
 export const personalSource = edge => edge?.user || edge?.custom ? proofSource(edge) : '';
+export const doseNotice = '数值照录，仅作研读，不是用药建议。';

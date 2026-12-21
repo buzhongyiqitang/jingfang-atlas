@@ -1,8 +1,10 @@
 import {$,esc,btn,flag,dot,icon,no,shorten} from './ink.mjs';
 import {typeLabel,stemType} from '../audit/core/relations.mjs';
 import {isStep} from '../lenses/generation.mjs';
-import {sheetText,proofQuote,personalSource} from './clean.mjs';
+import {sheetText,proofQuote,personalSource,proofEntries,doseNotice} from './clean.mjs';
 import {mainType} from './relationTypes.mjs';
+import './sheet-proof.css';
+import './sheet-text.css';
 
 export const colors={jade:'松青',blue:'黛蓝',red:'朱砂',gold:'赭黄',ink:'浓墨'};
 export const types={base:'方干',add:'加减',mix:'合方'};
@@ -42,10 +44,13 @@ export function menu(items,x,y){
 }
 const edgeTag=e=>e.tag?`<span class="edge-tag">${esc(e.tag)}</span>`:'';
 export function evidence(e,showTag=true){
-  const quote=proofQuote(e),src=personalSource(e);
-  const note=e.user||e.custom?e.note:'';
-  return (showTag?edgeTag(e):'')+(quote?`<blockquote>${esc(quote)}</blockquote>`:'')+
-    (note&&note!==quote?`<p class="explain">${esc(note)}</p>`:'')+(src?`<div class="source">${esc(src)}</div>`:'');
+  const rows=proofEntries(e);
+  if(!rows.length)return '';
+  return (showTag?edgeTag(e):'')+rows.map((row,i)=>{
+    const quote=row.quote,note=row.note,src=row.src;
+     return `<div class="proof-entry" data-proof-index="${i}">${row.kind?`<small class="proof-kind">${esc(row.kind)}</small>`:''}${quote?`<blockquote>${esc(quote)}</blockquote>`:''}`+
+      (note&&note!==quote?`<p class="explain">${esc(note)}</p>`:'')+(src?`<div class="source">${esc(src)}</div>`:'')+'</div>';
+  }).join('');
 }
 
 export function comparisonSection(n,lib,items,hidden,reader){
@@ -89,7 +94,7 @@ export function inspection(state,v,lib){
   const explanation=sheetText(r,'analysis');
   const tabs=`<div class="sheet-tabs">${['方笺','方解','关系','依据','批注'].map(k=>`<button data-tab="${k}" ${flag(state.tab===k)}>${k==='关系'?`<span>关系 <small>${up.length+down.length}</small></span>${hint}`:k==='批注'&&memo?'批注 ·':k}</button>`).join('')}</div>`;
   const titleLine=`<button class="citation" data-act="catalog">全库关系 · ${all}${icon('next')}</button>`;
-  const section=(t,text)=>text?`<section class="entry"><h3>${t}</h3><div class="prose">${esc(text)}</div></section>`:'';
+  const section=(key,t,text)=>text?`<section class="entry" data-field="${key}"><h3>${t}</h3><div class="prose">${esc(text)}</div></section>`:'';
   const editEdge=e=>`<button data-edit-edge="${e.a}/${e.b}" title="编辑关系与依据" aria-label="编辑关系与依据">${icon('edit')}</button>`;
   const rows=(arr,back,label)=>arr.length?`<section class="entry"><h3>${label} · ${arr.length}</h3>${arr.map(e=>`<div class="relation-row" data-pair="${e.a}/${e.b}"><button data-jump="${back?e.a:e.b}" class="neighbor">${dot(tint[kind(e)])}<span>${esc(lib.get(back?e.a:e.b).name)}${edgeTag(e)}</span><small>${esc(typeLabel(e))}</small>${icon('next')}</button>${editEdge(e)}</div>`).join('')}</section>`:'';
   let body='';
@@ -97,20 +102,21 @@ export function inspection(state,v,lib){
     const comp=sheetText(r,'comp'),root=sheetText(r,'root');
     const doses=comp.match(/[^\d\s，、]+\s*\d+(?:\.\d+)?(?:[mM][lL]|g)?/gu)||[];
     const show=doses.join('').replace(/\s/g,'')===comp.replace(/\s/g,'');
-    body+=show&&doses.length?`<section class="entry"><h3>组成</h3><div class="doses">${doses.map(x=>`<span>${esc(x).replace(/(\d+(?:\.\d+)?(?:[mM][lL]|g)?)$/,'<b>$1</b>')}</span>`).join('')}</div></section>`:section('组成',comp);
-    body+=section('原文',sheetText(r,'original'));
+    if(comp){
+      const content=show&&doses.length?`<div class="doses">${doses.map(x=>`<span>${esc(x).replace(/(\d+(?:\.\d+)?(?:[mM][lL]|g)?)$/,'<b>$1</b>')}</span>`).join('')}</div>`:`<div class="prose">${esc(comp)}</div>`;
+      body+=`<section class="entry" data-field="comp"><h3>组成</h3>${content}${r.user?'':`<p class="quiet dose-notice">${doseNotice}</p>`}</section>`;
+    }
+    body+=section('original','原文',sheetText(r,'original'));
     const stems=v.allEdges.filter(e=>e.b===r.n&&stemType(e));
     if(stems.length){
       const buttons=stems.map(e=>`<button data-stem="${e.a}" data-origin="${r.n}">${esc(lib.get(e.a).name)}${stemType(e)==='方干'?'':`<small>${esc(stemType(e))}</small>`}</button>`).join('');
-      const names=stems.map(e=>lib.get(e.a).name);
-      const repeated=!r.user&&!r.editedFields?.includes('root')&&root.split(/[，、,\s]+/).every(x=>names.includes(x));
-      body+=`<section class="entry stem-evidence"><h3>方干</h3>${buttons}${root&&!repeated?`<div class="prose">${esc(root)}</div>`:''}</section>`;
-    }else body+=section('方干',root);
-    for(const [k,label] of [['eye','方眼'],['force','方势'],['method','法度'],['pattern','病属'],['analysis','方解']])body+=section(label,sheetText(r,k));
+      body+=`<section class="entry stem-evidence" data-field="root"><h3>方干</h3>${buttons}${root?`<div class="prose">${esc(root)}</div>`:''}</section>`;
+    }else body+=section('root','方干',root);
+    for(const [k,label] of [['eye','方眼'],['force','方势'],['method','法度'],['pattern','病属'],['analysis','方解']])body+=section(k,label,sheetText(r,k));
     if(!body)body='<p class="empty">方笺待填</p>';
   }else if(state.tab==='方解'){
     const custom=r.user||r.editedFields?.includes('analysis');
-    body+=explanation?`<section class="entry commentary"><h3>${custom?'个人方解':v.publicEdition?'方解 · 整理稿':'方解'}</h3>${explanation.split(/\n\s*\n/).map(t=>`<p class="prose">${esc(t)}</p>`).join('')}</section>`:'<p class="empty">此方暂未收录方解。可在个人工程中补写。</p>';
+    body+=explanation?`<section class="entry commentary" data-field="analysis"><h3>${custom?'个人方解':'方解'}</h3>${explanation.split(/\n\s*\n/).map(t=>`<p class="prose">${esc(t)}</p>`).join('')}</section>`:'<p class="empty">此方暂未收录方解。可在个人工程中补写。</p>';
     body+=btn('explain','edit',explanation?'编辑方解':'补写方解');
     if(explanation&&v.publicEdition&&!custom)body+='<p class="quiet commentary-note">本栏为配伍与方证研读资料，并非古籍原文或用药建议。</p>';
   }else if(state.tab==='关系'){

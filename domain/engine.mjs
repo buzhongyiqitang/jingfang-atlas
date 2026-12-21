@@ -230,8 +230,16 @@ function workspace(base, schema) {
   const builtin = copy(base.edges);
   const builtinKeys = new Set(builtin.map(pair));
   const quotes = new Map();
+  // 随公开底本保留的旧摘句只用于逐方核对引文，不覆盖现行方笺或关系依据。
+  for (const [key, texts] of Object.entries(base.citationTexts ?? {})) {
+    const n = Number(key);
+    check(String(n) === key && library.has(n), '旧引文方剂编号无效');
+    list(texts, 2, '旧版原文和方解');
+    for (const value of texts) text(value, '旧版引文');
+    quotes.set(n, [...texts]);
+  }
   for (const edge of builtin) {
-    // 公开底本只收关系结构，旧版人工连线仍须逐字核对引文。
+    // 结构版底本允许空依据，旧版人工连线仍须逐字核对引文。
     edgeFields(edge, types, legacy);
     check(!edge.user, '内置关系不能标为人工录入');
     if (!quotes.has(edge.b)) quotes.set(edge.b, []);

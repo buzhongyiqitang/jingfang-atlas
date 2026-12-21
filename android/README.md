@@ -1,7 +1,7 @@
 # 方剂图谱 Android 版
 
 这套原生壳把 `dist/index.html` 作为唯一内置页面加载。包名为
-`com.buzhongyiqitang.jingfang`，版本 `1.1.0`（versionCode `10100`）。页面只从
+`com.buzhongyiqitang.jingfang`，版本 `1.2.0`（versionCode `10200`）。页面只从
 `https://appassets.androidplatform.net/assets/index.html` 打开，原生 WebView 拒绝
 网络、文件 URL、混合内容、地理位置和外部协议，不申请任何 Android 权限。
 
@@ -39,7 +39,7 @@ npm run build:android
 此命令先生成离线页面，再执行 `node scripts/android.mjs`。如果已生成同版本的页面，
 也可仅在第二步注入签名变量并单独运行该脚本。脚本只经 `apksigner` 的 `env:` 选项传递密码。
 缺少任一签名变量时，Android 脚本会在读取 SDK 前退出。签名及对齐验证通过后，才替换
-`dist/jingfang-atlas-1.1.0.apk` 并打印该文件的 SHA-256。
+`dist/jingfang-atlas-1.2.0.apk` 并打印该文件的 SHA-256。
 
 ## 页面与原生接口
 
@@ -93,15 +93,26 @@ $out = Join-Path $env:TEMP 'jingfang-javacheck'
 & "$env:JAVA_HOME\bin\java.exe" -classpath $out com.buzhongyiqitang.jingfang.DocumentTest
 ```
 
-测试覆盖文件名、MIME、回读内容相同、截断、尾部超长和中途字节变化。实际系统文档
-选择器需在设备上另测。安装 Android Platform Tools 并连接测试设备后，可在不打开
-WebView 调试的情况下检查已签名应用：
+测试覆盖文件名、MIME、回读内容相同、截断、尾部超长和中途字节变化。
+[Android CI](../.github/workflows/android.yml) 仅用临时测试证书和空白模拟器。
+[模拟器测试](../tests/emulator.py) 检查安装版本、横屏、搜索和桂枝汤方解，通过系统文件选择器
+保存工程，比对随包底本并重新打开。它不使用发布密钥，也不能代替跨版本覆盖安装测试。
+
+## 从 1.1.0 覆盖升级
+
+先将重要工程另存到文档目录。升级时直接安装同一签名的新版 APK，**不要卸载旧版或清除应用数据**。
+若安装提示签名冲突，请核对安装包来源和签名，不要通过卸载来解决。
+
+验收时，在已有 1.1.0（versionCode `10100`）的专用测试设备上提交一条测试批注，
+退出后确认能恢复。只连接这台设备，使用 Android Platform Tools 执行：
 
 ```bash
-adb install -r dist/jingfang-atlas-1.1.0.apk
+adb install -r dist/jingfang-atlas-1.2.0.apk
+adb shell dumpsys package com.buzhongyiqitang.jingfang
 adb shell am start -W -n com.buzhongyiqitang.jingfang/.MainActivity
 ```
 
+确认 `versionName=1.2.0`、`versionCode=10200`，原批注仍在，且未改写的桂枝汤方解可完整阅读。
 页面加载后运行 `adb shell uiautomator dump /sdcard/jingfang-ui.xml`，再用
 `adb pull /sdcard/jingfang-ui.xml` 查看系统可访问性树。节点取决于 WebView 版本与
 屏幕宽度，可查看“松墨画布”“保存工程”等可见文字或辅助说明。请只在测试数据上导出界面。

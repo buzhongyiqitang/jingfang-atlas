@@ -19,7 +19,7 @@ async function start(file) {
   page.on('request',r => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
   await page.goto(new URL(file,dist).href);
   await page.locator('body[data-ready=true]').waitFor();
-  assert.match(await page.title(),/方剂图谱.*1\.1\.0/);
+  assert.match(await page.title(),/方剂图谱.*1\.2\.0/);
   return page;
 }
 
@@ -76,6 +76,18 @@ async function checkLibrary() {
 }
 
 async function checkViews() {
+  await find('201',201);
+  const record=nodes.find(r=>r.n===201);
+  await card(record.name);
+  const pane=q('#inspector .sheet-content');
+  for(const key of ['comp','original','root','eye','force','method','pattern','analysis']){
+    const field=await pane.locator(`[data-field="${key}"]`).textContent();
+    assert.ok(field.replace(/\s/g,'').includes(record[key].replace(/\s/g,'')),`初次打开缺少 ${key}`);
+  }
+  await find('3',3);
+  const long=nodes.find(r=>r.n===3).analysis;
+  assert.ok((await pane.innerText()).replace(/\s/g,'').includes(long.replace(/\s/g,'')),'方笺默认展开长方解');
+  console.log('PASS 默认方笺八栏、原始组成数值与完整长方解');
   await key('Control+f');
   assert.ok(await q('#query').evaluate(e => document.activeElement===e));
   await q('#query').fill('无此方zz');
@@ -92,11 +104,11 @@ async function checkViews() {
   const formulas = [205,329].map(n => nodes.find(r => r.n===n));
   assert.deepEqual(await sides.locator('h3').allTextContents(),formulas.map(r => r.name));
   for (const [i,formula] of formulas.entries()) {
-    const other = formulas[1-i].comp.split('、');
-    const expected = formula.comp.split('、').filter(name => !other.includes(name));
-    assert.ok(expected.length);
-    const distinct = await sides.nth(i).locator('.pair-dose.distinct').allTextContents();
-    assert.deepEqual(distinct.map(s => s.trim()),expected);
+    const distinct = sides.nth(i).locator('.pair-dose.distinct');
+    assert.deepEqual(await distinct.allTextContents(),[i?'石膏48':'桂枝12']);
+    assert.equal(await distinct.getAttribute('data-name'),i?'石膏':'桂枝');
+    const contents=(await sides.nth(i).innerText()).replace(/\s/g,'');
+    assert.ok(contents.includes(formula.comp)&&contents.includes(formula.original.replace(/\s/g,'')));
   }
   await key('Escape');
   await click('[data-view=orbit]');

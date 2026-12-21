@@ -32,8 +32,10 @@ function build() {
   }
   const {version} = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const manifest = join(android, 'AndroidManifest.xml');
-  if (version !== '1.1.0' || !readFileSync(manifest, 'utf8').includes(`android:versionName="${version}"`)) {
-    throw Error('项目版本与 Android 清单不一致');
+  const xml = readFileSync(manifest, 'utf8');
+  if (version !== '1.2.0' || !xml.includes(`android:versionName="${version}"`) ||
+      !xml.includes('android:versionCode="10200"') || !xml.includes('package="com.buzhongyiqitang.jingfang"')) {
+    throw Error('请核对 Android 清单的包名、版本号和版本代码');
   }
   const page = readFileSync(join(dist, 'index.html'));
   if (!page.includes(`V${version}`) || !page.includes('JingfangAndroid') || !page.includes('jf-native-save') ||

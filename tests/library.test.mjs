@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {createProject} from '../domain/project.mjs';
-import {classic, seedBytes, seedDigest, seedName, seedProject, legacyDigest, previousDigest, v100Catalog, v100Digest} from '../scripts/seed.mjs';
+import {applyRelationEdits, createProject} from '../domain/project.mjs';
+import {classic, seedBytes, seedDigest, seedName, seedProject, legacyDigest, previousDigest,
+  v100Catalog, v100Digest, v110Catalog, v110Digest} from '../scripts/seed.mjs';
 import {createLibrary} from '../src/library.mjs';
 
 const open = async (project, data) => (await project.inspect(data)).commit();
@@ -10,24 +11,32 @@ const create = name => ({type:'editSheet', n:null, patch:{name, eye:'方眼'}, n
 const note = (n, text) => ({type:'note', n, text});
 globalThis.__JF_SEED_DIGEST__ = seedDigest;
 globalThis.__JF_V100_DIGEST__ = v100Digest;
+globalThis.__JF_V110_DIGEST__ = v110Digest;
 globalThis.__JF_V049_DIGEST__ = legacyDigest;
 globalThis.__JF_V052_DIGEST__ = previousDigest;
 const digest = catalog => createHash('sha256').update(JSON.stringify(catalog)).digest('hex');
+const longest = classic.nodes.reduce((a,b) => a.analysis.length > b.analysis.length ? a : b);
+const releases = [['1.0.0', v100Catalog], ['1.1.0', v110Catalog]];
 
 test('发行工程与公开模板字节一致，旧模板摘要独立', () => {
   assert.equal(seedName, '经典经方库.jfgraph');
   assert.ok(seedBytes.equals(Buffer.from(JSON.stringify(seedProject))));
   assert.equal(digest(seedProject.catalog), seedDigest);
   assert.equal(digest(v100Catalog), v100Digest);
-  const hashes = [seedDigest, v100Digest, legacyDigest, previousDigest];
+  assert.equal(digest(v110Catalog), v110Digest);
+  const hashes = [seedDigest, v100Digest, v110Digest, legacyDigest, previousDigest];
   for (const hash of hashes) assert.match(hash, /^[0-9a-f]{64}$/);
   assert.equal(new Set(hashes).size, hashes.length);
 });
 
-test('1.0.0 公开工程只升级底本方解，个人方笺、批注、关系、方群、布局和日志原样保留', async () => {
-  const [own, added] = classic.nodes.filter(r => r.analysis);
-  const prior = createProject(v100Catalog);
-  prior.apply({type:'editSheet', n:own.n, patch:{analysis:'我的方解'}, note:'批注', level:2}, '个人校订');
+for (const [version, catalog] of releases) {
+test(`${version} 公开工程补全未改字段，个人方笺、批注、关系、方群、布局和日志原样保留`, async () => {
+  const added = longest, own = classic.nodes.find(r => r.analysis && r.n !== added.n);
+  assert.ok(added.analysis.length > 2000);
+  const prior = createProject(catalog);
+  const patch = {analysis:'我的方解', aliases:['别名'], comp:'我校的组成', eye:'方眼批注', root:'个人方干',
+    original:'我的原文', pattern:'个人病属', force:'个人方势', method:'我的法度'};
+  prior.apply({type:'editSheet', n:own.n, patch, note:'批注', level:2}, '个人校订');
   prior.apply({type:'editSheet', n:added.n, patch:{name:'自定方名'}, note:'另一条批注', level:null});
   const b = prior.apply(create('个人方'));
   prior.apply({type:'editRelation', before:null, edge:{a:own.n,b,t:'加味',quote:'自拟依据',src:'手记'}});
@@ -35,26 +44,29 @@ test('1.0.0 公开工程只升级底本方解，个人方笺、批注、关系�
   prior.apply({type:'setGroups', settings:{entries:[{id:'group:1',label:'自选',ids:[own.n,b],deleted:false}],order:['group:1']}});
   prior.apply({type:'moveMany', board:'user:1', look:'A', coords:{[own.n]:[12,-5]}});
   prior.apply({type:'pointOffset', kind:'space', n:b, x:6, y:8});
-  const saved = {...prior.dump(), catalog:v100Catalog};
+  const saved = {...prior.dump(), catalog};
   const p = await createLibrary(classic);
   await open(p, structuredClone(saved));
   assert.ok(p.hasClassic && !p.privateCatalog && !p.canUndo());
   assert.deepEqual(p.dump(), {...saved, catalog:classic});
   const rows = new Map(p.view().catalog.map(r => [r.n, r]));
-  assert.equal(p.source(own.n).analysis, own.analysis);
-  assert.equal(rows.get(own.n).analysis, '我的方解');
-  assert.equal(rows.get(added.n).analysis, added.analysis);
-  assert.equal(rows.get(added.n).name, '自定方名');
-  await open(p, p.dump());
+  assert.deepEqual(p.source(own.n), own);
+  for (const [field, value] of Object.entries(patch)) assert.deepEqual(rows.get(own.n)[field], value);
+  assert.deepEqual(rows.get(added.n), {...added, name:'自定方名', editedFields:['name']});
+  const analysis = added.analysis + '\n末段个人校记';
+  p.apply({type:'editSheet', n:added.n, patch:{analysis}, note:'另一条批注', level:null});
+  await open(p, JSON.parse(JSON.stringify(p.dump())));
+  assert.equal(p.view().catalog.find(r => r.n === added.n).analysis, analysis);
+  await open(p, saved);
   assert.deepEqual(p.dump(), {...saved, catalog:classic});
   p.classic().commit();
   assert.deepEqual(p.dump(), seedProject);
 });
 
-test('独立编辑器先原样读 1.0.0，仅在确认新版公开模板后升级旧档', async () => {
-  const prior = createProject(v100Catalog);
+test(`独立编辑器先原样读 ${version}，仅在确认新版公开模板后升级旧档`, async () => {
+  const prior = createProject(catalog);
   prior.apply(note(3, '旧档'));
-  const saved = {...prior.dump(), catalog:v100Catalog};
+  const saved = {...prior.dump(), catalog};
   const p = await createLibrary(null);
   await p.inspect(seedProject);
   await open(p, saved);
@@ -66,11 +78,11 @@ test('独立编辑器先原样读 1.0.0，仅在确认新版公开模板后升�
   assert.deepEqual(p.dump(), {...saved, catalog:classic});
 });
 
-test('升级前须校验 1.0.0 的底本和人工引文，不能拿新增方解为旧档作证', async () => {
-  const {n:b,analysis:quote} = classic.nodes.find(r => r.analysis && !r.original.includes(r.analysis) && !r.root.includes(r.analysis));
-  const prior = createProject(v100Catalog);
+test(`升级前须校验 ${version} 的底本和人工引文，不能拿新增方解为旧档作证`, async () => {
+  const {n:b,analysis:quote} = longest;
+  const prior = createProject(catalog);
   const a = prior.apply(create('个人方'));
-  const saved = {...prior.dump(), catalog:v100Catalog};
+  const saved = {...prior.dump(), catalog};
   const p = await createLibrary(classic);
   const tampered = structuredClone(saved);
   tampered.catalog.nodes[0].analysis = '未发布的方解';
@@ -79,6 +91,56 @@ test('升级前须校验 1.0.0 的底本和人工引文，不能拿新增方解�
   await p.inspect({...saved, catalog:classic});
   await assert.rejects(p.inspect(saved), /引文失效/);
   assert.deepEqual(p.dump(), seedProject);
+});
+}
+
+test('空白编辑器确认 1.1.0 后不因打开 1.0.0 工程而回退公开模板', async () => {
+  const p = await createLibrary(null);
+  for (const [, catalog] of [...releases].reverse()) {
+    await open(p, {...createProject(catalog).dump(), catalog});
+    assert.deepEqual(p.base, v110Catalog);
+  }
+  p.classic().commit();
+  assert.deepEqual(p.base, v110Catalog);
+});
+
+test('旧版原文和短方解仅用于同方引文校验；已改判、改向、隐藏和改依据的关系重开仍可恢复', async () => {
+  const prior = createProject(v110Catalog);
+  const a = prior.apply(create('上游')), c = prior.apply(create('下游'));
+  const row = v110Catalog.nodes.find(r => classic.citationTexts[r.n]?.includes(r.analysis));
+  const {n:b, analysis:quote} = row;
+  const pair = {a,b};
+  prior.apply({type:'link', edge:{...pair,t:'加味',quote,src:'引旧版方解'}});
+  prior.apply({type:'editSheet', n:b, patch:{analysis:''}, note:'保留空白', level:null});
+  const revised = {...pair,t:'合方',quote:'我校的依据',src:'复核记录',tag:'自定'};
+  prior.apply({type:'editRelation', before:pair, edge:revised});
+  prior.apply({type:'editRelation', before:{a:1,b:2}, edge:{a:1,b:2,t:'加味',quote:'个人并证',src:'手记'}});
+  prior.apply({type:'editRelation', before:{a:1,b:3}, edge:null});
+  prior.apply({type:'editRelation', before:{a:3,b:5}, edge:{a:3,b:c,t:'衍化',quote:'改向',src:'校记'}});
+  prior.apply({type:'convertRelation', before:{a:3,b:4}, edge:{a:3,b:4,t:'对照',quote:'改判',src:'校记'}});
+  const saved = prior.dump(), p = await createLibrary(classic);
+  await open(p, {...saved, catalog:v110Catalog});
+  await open(p, JSON.parse(JSON.stringify(p.dump())));
+  assert.deepEqual(p.dump(), {...saved, catalog:classic});
+  assert.deepEqual(p.source(b), classic.nodes.find(r => r.n === b));
+  const view = p.view(), links = applyRelationEdits(view.allEdges,view.relationEdits);
+  assert.equal(view.catalog.find(r => r.n === b).analysis, '');
+  const find = (a,b) => links.find(e => e.a === a && e.b === b);
+  assert.equal(find(a,b).quote, revised.quote);
+  assert.equal(find(a,b).proofs[1].quote, quote);
+  assert.deepEqual(find(1,2).types, ['方干','加味']);
+  assert.equal(find(1,2).quote, '个人并证');
+  assert.ok(!find(1,3) && !find(3,5) && !find(3,4));
+  assert.equal(find(3,c).quote, '改向');
+  assert.ok(view.comparisons.some(e => e.a === 3 && e.b === 4 && e.quote === '改判'));
+  p.apply({type:'resetRelation', ...pair});
+  assert.ok(p.view().allEdges.some(e => e.a === a && e.b === b && e.quote === quote));
+  p.apply({type:'editSheet', n:b, patch:{name:'再校'}, note:'继续校订', level:null});
+  assert.ok(p.undo() && p.undo());
+  assert.deepEqual(p.dump(), {...saved, catalog:classic});
+  const wrong = p.dump();
+  wrong.workspace.edges[0].b = classic.nodes.find(r => r.n !== b && !classic.citationTexts[r.n]?.includes(quote)).n;
+  await assert.rejects(p.inspect(wrong), /引文失效/);
 });
 
 test('预检不缓存底本，只有确认后才能复原模板；异步校验期间固定输入快照', async () => {
