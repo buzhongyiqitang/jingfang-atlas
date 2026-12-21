@@ -30,9 +30,10 @@ def capture(name):
     png = adb('exec-out','screencap','-p')
     (out / (name + '.png')).write_bytes(png)
     width, height = [int.from_bytes(png[i:i+4], 'big') for i in (16,20)]
-    if name != 'error':
+    # 只对图谱自身检查横屏；系统文件选择器独立决定方向。
+    if name not in ('error','save','open'):
         assert width > height, (width, height)
-    print('landscape', name, width, height)
+    print('screen', name, width, height)
 
 def tree():
     report=shell('uiautomator','dump','/sdcard/atlas-check.xml')
@@ -102,8 +103,9 @@ try:
     tap('展开工具栏')
     tap('保存工程')
     until(lambda:'documentsui' in shell('dumpsys','activity','activities').lower())
-    save = until(lambda:locate('SAVE') or locate('Save') or locate('保存'))
+    until(lambda:locate('SAVE') or locate('Save') or locate('保存'))
     capture('save')
+    save = until(lambda:locate('SAVE') or locate('Save') or locate('保存'))
     shell('input','tap',*map(str,save))
     until(lambda:locate('松墨画布'))
     print('Downloads',shell('ls','-la','/sdcard/Download'))
