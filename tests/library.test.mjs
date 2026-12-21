@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createProject} from '../domain/project.mjs';
+import {classic, seedBytes, seedDigest, seedName, seedProject, legacyDigest, previousDigest} from '../scripts/seed.mjs';
+import {createLibrary} from '../src/library.mjs';
+
+const open = async (project, data) => (await project.inspect(data)).commit();
+const create = name => ({type:'editSheet', n:null, patch:{name, eye:'方眼'}, note:'附注', level:2});
+const note = (n, text) => ({type:'note', n, text});
+globalThis.__JF_SEED_DIGEST__ = seedDigest;
+globalThis.__JF_V049_DIGEST__ = legacyDigest;
+globalThis.__JF_V052_DIGEST__ = previousDigest;
+const digest = catalog => createHash('sha256').update(JSON.stringify(catalog)).digest('hex');
+
+test('发行工程与公开模板字节一致，旧模板摘要独立', () => {
+  assert.equal(seedName, '经典经方库.jfgraph');
+  assert.ok(seedBytes.equals(Buffer.from(JSON.stringify(seedProject))));
+  assert.equal(digest(seedProject.catalog), seedDigest);
+  for (const hash of [seedDigest, legacyDigest, previousDigest]) assert.match(hash, /^[0-9a-f]{64}$/);
+  assert.equal(new Set([seedDigest, legacyDigest, previousDigest]).size, 3);
+});
+
+test('预检不缓存底本，只有确认后才能复原模板；异步校验期间固定输入快照', async () => {
+  const p = await createLibrary(null);
+  await assert.rejects(p.inspect({...seedProject, notes:{9999:'错误'}}), /笔记/);
+  const file = structuredClone(seedProject);
+  const opening = p.inspect(file);
+  file.catalog.nodes[0].name = '事后改动';
+  const preview = await opening;
+  assert.ok(p.generic && !p.hasClassic);
+  assert.throws(() => p.classic());
+  preview.commit();
+  assert.ok(p.hasClassic && !p.generic);
+  assert.deepEqual(p.dump(), seedProject);
+  p.fresh().commit();
+  p.classic().commit();
+  assert.deepEqual(p.dump(), seedProject);
+});
+
+test('随档旧底本原样重开，不混用公开模板，也不猜测缺失底本', async t => {
+  // 两个合成底本共用版本号，以摘要而非版本号区分。仓库不携带历史发行数据。
+  const old = {
+    revision:'fixture', ids:[205,329], nodes:[{n:205,name:'甲'}, {n:329,name:'乙'}], edges:[],
+    rules:{decisions:[],readings:[]},
+  };
+  const pair = {a:205,b:329,t:'对照',quote:'',src:''};
+  const newer = {...old, comparisons:[pair]};
+  t.after(() => {
+    globalThis.__JF_V049_DIGEST__ = legacyDigest;
+    globalThis.__JF_V052_DIGEST__ = previousDigest;
+  });
+  globalThis.__JF_V049_DIGEST__ = digest(old);
+  globalThis.__JF_V052_DIGEST__ = digest(newer);
+  for (const catalog of [old, newer]) {
+    const prior = createProject(catalog);
+    prior.apply(note(205,'原注'));
+    prior.apply({type:'editComparison',before:catalog===old?null:{a:205,b:329},edge:{...pair,quote:'对读'}});
+    prior.apply({type:'zoneCreate',board:'group:205',name:'合读',color:'jade',ids:[205,329]});
+    prior.apply({type:'moveMany',board:'group:205',look:'A',coords:{205:[1,2]}});
+    const saved = {...prior.dump(),catalog};
+    for (const base of [null,classic]) {
+      const p = await createLibrary(base);
+      await open(p,structuredClone(saved));
+      assert.deepEqual(p.dump(),saved);
+      assert.equal(p.privateCatalog,true);
+      assert.equal(p.view().comparisons[0].quote,'对读');
+      assert.equal(p.hasClassic,base!==null);
+      await assert.rejects(p.inspect(prior.dump()),/底本/);
+      assert.deepEqual(p.dump(),saved);
+      const n = p.apply(create('丙'));
+      assert.equal(n,10000);
+      p.apply({type:'labelPin',board:'group:205',look:'A',n:205,offset:[-16,22]});
+      const edited = p.dump();
+      assert.deepEqual(edited.boards['group:205'].labelPins,{'A-205':[-16,22]});
+      assert.ok(p.undo() && p.undo());
+      assert.deepEqual(p.dump(),saved);
+      await open(p,JSON.parse(JSON.stringify(edited)));
+      assert.deepEqual(p.dump(),edited);
+      assert.ok(!p.canUndo() && !p.canRedo());
+      if (base) {
+        p.classic().commit();
+        assert.equal(p.privateCatalog,false);
+        assert.deepEqual(p.dump(),seedProject);
+      } else assert.throws(() => p.classic());
+    }
+  }
+});
+
+test('空白库、经典库及同模板的独立文件不共用编辑历史，代理始终指向当前工程', async () => {
+  const p = await createLibrary(classic);
+  const {view, apply, source, undo, redo, dump} = p;
+  assert.equal(p.base.ids.length, 625);
+  assert.equal(view().nodes.length, 625);
+  assert.deepEqual(dump(), seedProject);
+  apply(note(3, '第一份'));
+  const a = dump(), id = p.libraryId;
+  p.fresh().commit();
+  assert.notEqual(p.libraryId, id);
+  assert.ok(p.generic && p.hasClassic);
+  assert.deepEqual([p.base.ids, p.base.nodes, p.base.edges, view().catalog], [[], [], [], []]);
+  assert.equal(source(3), undefined);
+  assert.ok(!undo() && !redo());
+  assert.equal(apply(create('甲')), 10000);
+  const blank = dump();
+  assert.equal(blank.revision, 'jf-free-v1');
+  assert.ok(!Object.hasOwn(blank, 'catalog'));
+  p.fresh().commit();
+  assert.equal(apply(create('乙')), 10000);
+  const b = dump();
+  for (const file of [blank, b, a, a, seedProject]) {
+    const before = p.libraryId;
+    await open(p, file);
+    assert.notEqual(p.libraryId, before);
+    assert.ok(!p.canUndo() && !p.canRedo());
+    assert.deepEqual(dump(), file);
+  }
+  apply(note(3, '另一份'));
+  p.classic().commit();
+  assert.deepEqual(dump(), seedProject);
+  assert.ok(!undo());
+});
+
+test('两个库都保留方笺、手动层级、二维三维偏移、个人关系、方群和操作记录', async () => {
+  for (const base of [null, classic]) {
+    const p = await createLibrary(base);
+    const a = p.apply(create('甲')), b = p.apply(create('乙'));
+    p.apply({type:'pointOffset', kind:'flat', n:a, x:35.5, y:12});
+    p.apply({type:'pointOffset', kind:'space', n:b, x:-5, y:-8});
+    p.apply({type:'editRelation', before:null, edge:{a,b,t:'加味',quote:'引文',src:'手记',tag:'试加'}});
+    p.apply({type:'setGroups', settings:{entries:[{id:'group:1',label:'自选',ids:[b,a],deleted:false}],order:['group:1']}});
+    const file = p.dump(), q = await createLibrary(null);
+    for (const key of ['notes','eyes','levels','offsets','relationEdits','groupSettings','logs']) assert.ok(file[key]);
+    await open(q, JSON.parse(JSON.stringify(file)));
+    assert.deepEqual(q.dump(), file);
+    assert.deepEqual(q.view(), p.view());
+    assert.equal(q.generic, base === null);
+    assert.equal(q.apply(create('丙')), 10002);
+    assert.ok(q.undo());
+    assert.deepEqual(q.dump(), file);
+    assert.ok(!q.undo());
+  }
+});
+
+test('预检拒绝伪造底本、非法字段及损坏数据，保持当前库和重做栈', async () => {
+  const p = await createLibrary(classic);
+  p.apply(note(3, '保留'));
+  p.apply(note(3, '可重做'));
+  p.undo();
+  const before = p.dump(), id = p.libraryId;
+  for (const file of [
+    null, {schema:3}, {...before, catalog:null},
+    {...before, catalog:{...classic, rules:{}}}, {...before, catalog:{...classic, injected:1}},
+    {...before, extra:true}, {...before, revision:'jf-free-v1'},
+    {...before, offsets:{flat:{3:[0,Infinity]},space:{}}},
+    {...before, workspace:{...before.workspace, ids:[1,1]}},
+  ]) await assert.rejects(p.inspect(file));
+  assert.equal(p.libraryId, id);
+  assert.deepEqual(p.dump(), before);
+  assert.ok(p.canUndo() && p.redo());
+  assert.equal(p.view().notes[3], '可重做');
+  const stale = await p.inspect(before);
+  p.fresh().commit();
+  assert.throws(stale.commit, /已切换/);
+  assert.ok(p.generic);
+});

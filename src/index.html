@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>方剂图谱 · V1.0.0</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./app.css"><script defer src="./app.js"></script></head>
+<body><div id="loading" role="status"><b>方</b><div>正在打开方剂图谱…</div></div>
+<div id="shell" hidden>
+ <header class="app-head">
+  <div class="logo"><span>方</span><strong>方剂图谱</strong></div>
+  <button class="document" id="fileButton" data-act="file" aria-haspopup="menu" title="文件与最近工程"><span id="docName">未命名图谱</span><i data-icon="down"></i></button>
+  <button class="head-save" data-act="save" title="保存工程  Ctrl+S" aria-label="保存工程"><i data-icon="save"></i></button>
+  <nav class="modes" aria-label="视图"><button data-view="map"><i data-icon="map"></i>松墨画布</button><button data-view="orbit"><i data-icon="orbit"></i>星轨层级</button><button data-view="chain"><i data-icon="chain"></i>演化链</button></nav>
+  <form class="finder" role="search"><input id="query" type="search" autocomplete="off" enterkeyhint="search" placeholder="查方名或编号" aria-label="搜索全库方剂" aria-controls="hits" aria-expanded="false" aria-keyshortcuts="/ Control+f" role="combobox" aria-autocomplete="list"><button type="submit" id="searchButton" title="在当前视图定位  Enter" aria-label="搜索"><i data-icon="search"></i><span>搜索</span></button><div id="hits" class="float" role="listbox" aria-label="匹配的方剂" hidden></div></form>
+  <button class="openlib" data-act="catalog" title="打开全库校核  Ctrl+K"><i data-icon="book"></i><span>全库校核</span></button>
+  <button class="head-help" data-act="help" title="操作与快捷键  F1" aria-label="操作帮助"><i data-icon="help"></i></button>
+ </header>
+ <main id="work">
+  <section class="board" aria-label="图谱工作面">
+   <nav id="bar" class="toolshelf" aria-label="浏览与看图">
+    <button id="goBack" data-act="back" disabled aria-label="返回上一步" aria-keyshortcuts="Alt+ArrowLeft"><i data-icon="back"></i><span>返回</span></button>
+    <div id="rangeControls"></div>
+    <div id="extraTools"></div>
+   </nav>
+   <div id="origins" aria-label="主方来路" hidden></div>
+   <div class="plot"><div id="stage" tabindex="0" aria-label="编辑画布"></div><div id="multi" hidden></div><button id="unfold" class="float" data-act="sidebar" title="打开方笺" aria-label="打开方笺" hidden><i data-icon="side"></i></button></div>
+   <div id="foot"></div>
+   <div id="lenses" hidden></div>
+  </section>
+  <aside id="inspector" aria-label="方笺与关系"></aside>
+ </main>
+ <footer class="app-status"><i data-icon="drive"></i><span id="saveState" role="status"></span><span class="divider"></span><span id="tip"></span><span id="counts"></span><span class="divider"></span><span>V1.0.0</span></footer>
+</div>
+<div id="menu" role="menu" class="float" hidden></div><div id="toast" role="status" hidden></div>
+<dialog id="formPanel"></dialog><dialog id="aux"></dialog><dialog id="families" aria-labelledby="group-title"></dialog>
+__BRANCH__
+</body></html>

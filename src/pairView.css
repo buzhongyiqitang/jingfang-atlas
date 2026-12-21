@@ -1,0 +1,23 @@
+#pairView{width:min(850px,96vw);max-height:92dvh;overflow:hidden}
+#pairView[open]{display:flex;flex-direction:column}
+#pairView header,#pairView footer{display:flex;align-items:center;gap:12px;flex:none;padding:14px 22px}
+#pairView header{border-bottom:1px solid var(--line)}
+#pairView header span{font-size:14px;color:#705582;overflow-wrap:anywhere}
+#pairView header button{margin-left:auto;min-width:44px}
+#pairView footer{border-top:1px solid var(--line);justify-content:flex-end}
+#pairView footer .danger{margin-right:auto}
+#pairView button{min-height:44px}
+#pairView .pair-body{overflow:auto;min-height:0;padding:20px 24px;overscroll-behavior:contain;overflow-wrap:anywhere}
+.pair-stem{margin:0 0 18px;color:var(--jade);font-size:15px}
+.pair-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pair-columns article{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding-right:22px}
+.pair-columns article+article{border-left:1px solid var(--line);padding:0 0 0 22px}
+.pair-columns h3{font:700 22px/1.5 var(--serif);margin:3px 0 14px}
+.pair-ingredients{display:flex;flex-wrap:wrap;gap:5px 10px;margin-bottom:14px;white-space:pre-wrap;line-height:1.8}
+.pair-dose{padding:1px 4px;border-radius:4px;background:var(--paper)}
+.pair-dose b{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.pair-dose.distinct,.pair-dose.distinct b{color:var(--red);background:#fcf0e8}
+.pair-original{font:17px/1.85 var(--serif);white-space:pre-wrap;margin-bottom:12px}
+#pairView article button{padding-inline:2px;color:var(--jade);margin-top:auto}
+#pairView section{padding:12px 16px;margin-top:12px;background:#f5f1f6;border-left:3px solid #77608c;line-height:1.8;white-space:pre-wrap}
+@media(max-width:620px){#pairView header,#pairView footer{padding:8px;gap:3px}#pairView h2{font-size:19px;flex:none}#pairView .pair-body{padding:14px}.pair-columns{grid-template-columns:1fr}.pair-columns article,.pair-columns article+article{padding:0;border-left:none}.pair-columns article+article{border-top:1px solid var(--line);padding-top:12px}.pair-original{font-size:16px}.pair-columns h3{font-size:19px}#pairView footer button{padding-inline:8px}#pairView footer .ico{display:none}}

@@ -1,0 +1,204 @@
+.jf-stage {
+  --jf-paper: var(--paper, #f8f6ef);
+  --jf-ink: var(--ink, #203c36);
+  --jf-jade: var(--jade, #237867);
+  --jf-red: var(--red, #ae422c);
+  --jf-blue: var(--blue, #476f94);
+  --jf-gold: var(--gold, #a66c2d);
+  --jf-compare: #77608c;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: contain;
+  background: radial-gradient(circle at 1px 1px, rgba(55,79,63,.075) .55px, transparent .85px) var(--jf-paper);
+  background-size: 24px 24px;
+  color: var(--jf-ink);
+  outline: none;
+  font: 16px var(--sans, 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', sans-serif);
+  font-synthesis: none;
+}
+.jf-stage text { dominant-baseline: central; letter-spacing: 0; text-rendering: geometricPrecision; }
+.jf-stage [data-tone="jade"] { color: var(--jf-jade); }
+.jf-stage [data-tone="red"] { color: var(--jf-red); }
+.jf-stage [data-tone="blue"] { color: var(--jf-blue); }
+.jf-stage [data-tone="gold"] { color: var(--jf-gold); }
+.jf-stage [data-tone="ink"] { color: var(--jf-ink); }
+.jf-stage .wire, .jf-stage .wire-hit {
+  fill: none;
+  cursor: pointer;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+.jf-stage .wire-hit { stroke: transparent; stroke-width: 12; vector-effect: non-scaling-stroke; }
+.jf-stage .wire { stroke: currentColor; stroke-width: 1.55; opacity: .68; }
+.jf-stage .wire.strong { opacity: .94; stroke-width: 2.1; }
+.jf-stage .wire.partial { stroke-dasharray: 7 6; }
+.jf-stage .wire[data-stem=true]{stroke-dasharray:2 5}
+.jf-stage .wire.dim { opacity: .13; }
+.jf-stage .relation:is(:hover, :focus-visible) .wire { opacity: 1; stroke-width: 3.4; }
+.jf-stage .comparison { cursor: pointer; fill: none; stroke-linecap: round; pointer-events: stroke; outline: none; }
+.jf-stage .comparison path { vector-effect: non-scaling-stroke; }
+.jf-stage .comparison-hit { stroke: transparent; stroke-width: 12; }
+.jf-stage .comparison-line { stroke: var(--jf-compare); stroke-width: 1.5; stroke-dasharray: 8 4 2 4; opacity: .64; }
+.jf-stage.overview .comparison:not(.current) .comparison-line { opacity: .38; }
+.jf-stage .comparison.current .comparison-line { opacity: .88; }
+.jf-stage .comparisons .comparison:is(:hover, :focus-visible) .comparison-line { opacity: 1; stroke-width: 3; }
+.jf-stage .zone-frame {
+  fill: currentColor;
+  fill-opacity: .029;
+  stroke: currentColor;
+  stroke-opacity: .26;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+.jf-stage .zone.collapsed .zone-frame { fill-opacity: .075; stroke-opacity: .62; }
+.jf-stage .zone:is(.drop, .selected, :focus-within, :hover) .zone-frame {
+  stroke-width: 1.6;
+  stroke-opacity: .82;
+}
+.jf-stage .zone.drop .zone-frame { fill-opacity: .12; stroke-dasharray: 5 4; }
+.jf-stage .zone:has(.zone-head:hover) .zone-frame { fill-opacity: .06; }
+.jf-stage .zone-head { cursor: grab; }
+.jf-stage .zone-head text {
+  fill: color-mix(in srgb, currentColor 71%, var(--jf-ink));
+  font-weight: 500;
+  font-size: 14px;
+  stroke: var(--jf-paper);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+}
+.jf-stage .zone-head .zone-count { font-weight: 400; font-size: 13px; }
+.jf-stage .zone-toggle { cursor: pointer; }
+.jf-stage .zone-toggle rect { fill: transparent; }
+.jf-stage .zone-toggle:is(:hover, :focus-visible) rect { fill: currentColor; fill-opacity: .13; }
+.jf-stage .zone-toggle path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.jf-stage .zone-backgrounds .zone-frame {
+  fill-opacity: .044;
+  stroke-opacity: .42;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+.jf-stage .zone-backgrounds .zone-frame.selected { fill-opacity: .07; stroke-opacity: .74; }
+.jf-stage .zone-backgrounds ~ .zones .zone-head > rect { fill: var(--jf-paper); fill-opacity: .96; }
+.jf-stage .zone-backgrounds ~ .zones .zone-title { font-weight: 700; }
+.jf-stage .zone-backgrounds ~ .zones .zone-head:is(:hover, :focus-within) > rect,
+.jf-stage .zone-backgrounds ~ .zones .collapsed .zone-head > rect { stroke: currentColor; stroke-opacity: .6; }
+.jf-stage .node { cursor: grab; }
+.jf-stage :is(.node, .relation, .zone-head, .zone-toggle) { outline: none; }
+.jf-stage .node.dim { opacity: .26; }
+.jf-stage .node:is(.picked, .preview, .seal) { color: var(--jf-red); opacity: 1; }
+.jf-stage .node:is(:hover, :focus-visible, .linking, .moving) { opacity: 1; }
+.jf-stage .node .halo { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: 0; }
+.jf-stage .node:is(:hover, .picked, .preview, .linking, :focus-visible, .moving) .halo { opacity: .92; }
+.jf-stage .node:is(.linking, .preview, :focus-visible) .halo { stroke-dasharray: 4 3; stroke-width: 2.4; }
+.jf-stage .node.linking { color: var(--jf-jade); }
+.jf-stage .rim { fill: var(--jf-paper); stroke: currentColor; stroke-width: 1.9; }
+.jf-stage .mark { fill: currentColor; }
+.jf-stage .node:is(.picked, .preview) .rim, .jf-stage .hub .mark { fill: currentColor; }
+.jf-stage .node:is(.picked, .preview) .mark, .jf-stage .hub .pith { fill: var(--jf-paper); }
+.jf-stage .hub .rim { fill: var(--jf-paper); stroke-width: 1; stroke-opacity: .61; }
+.jf-stage .hub:is(.picked, .preview) .rim { fill: var(--jf-paper); stroke-opacity: 1; }
+.jf-stage .seal .rim { fill: var(--jf-paper); stroke-width: 2; stroke-opacity: 1; }
+.jf-stage .seal .mark, .jf-stage .hub:is(.picked, .preview) .mark { fill: currentColor; }
+.jf-stage .node .name {
+  fill: var(--jf-ink);
+  font-family: var(--nodefont, 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif);
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--jf-paper);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.jf-stage .node:is(:hover, :focus-visible, .picked, .preview, .linking) .name { fill: currentColor; }
+.jf-stage .node:is(.picked, .active) .name { font-weight: 700; }
+.jf-stage .node.seal .name { fill: var(--jf-paper); stroke: none; font-weight: 700; }
+.jf-stage .node.seal .name[font-size="22"] {
+  font-family: var(--serif, 'Noto Serif SC', 'Source Han Serif SC', 'Microsoft YaHei UI', serif);
+}
+.jf-stage .node.seal .halo { stroke-width: 1.1; stroke-dasharray: 1 4; opacity: .48; }
+.jf-stage .node.seal:is(:hover, :focus-visible, .linking, .moving) .halo { opacity: 1; stroke-dasharray: 4 3; }
+.jf-stage .check { stroke: var(--jf-paper); stroke-width: 1.5; fill: var(--jf-jade); }
+.jf-stage .guides, .jf-stage .marquee, .jf-stage .thread, .jf-stage .empty { pointer-events: none; }
+.jf-stage .guides, .jf-stage .marquee {
+  stroke: var(--jf-jade);
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke-dasharray: 4 3;
+}
+.jf-stage .marquee { fill: var(--jf-jade); fill-opacity: .09; stroke-width: 1.2; }
+.jf-stage .thread { fill: none; stroke: var(--jf-red); stroke-width: 2; stroke-dasharray: 6 4; }
+.jf-stage .empty { fill: var(--jf-ink); }
+.jf-stage:is([data-tool="link"], [data-drag="link"]) { cursor: crosshair; }
+.jf-stage[data-tool="link"] .node { cursor: crosshair; }
+.jf-stage[data-tool="hand"], .jf-stage[data-tool="hand"] * { cursor: grab; }
+.jf-stage[data-drag="pan"], .jf-stage[data-drag="move"], .jf-stage[data-drag="zone"] { cursor: grabbing; }
+.jf-stage[data-drag="box"] { cursor: crosshair; }
+.jf-stage[data-drag] .world * { pointer-events: none; }
+.jf-stage[data-drag="link"] .node, .jf-stage[data-drag="link"] .node * { pointer-events: visiblePainted; }
+.jf-stage.reading-only[data-tool="select"] .node { cursor: pointer; }
+.jf-stage.atlas .node .name { vector-effect: non-scaling-stroke; stroke-width: 4; }
+.jf-stage.atlas .node .label-leader {
+  pointer-events: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: .62;
+  vector-effect: non-scaling-stroke;
+}
+.jf-stage.atlas[data-drag="link"] .node .label-leader { pointer-events: none; }
+#stage.label-off .jf-stage.atlas .node:not([aria-pressed=true]) .label-leader { display: none; }
+.jf-stage.atlas[data-drag="label"] { cursor: grabbing; }
+.jf-stage.atlas .node.seal .name { font-family: var(--serif, 'Noto Serif SC', SimSun, serif); }
+.jf-stage.atlas .node.seal.outside .name { fill: var(--jf-red); stroke: var(--jf-paper); }
+.jf-stage.atlas .node.seal:not(.outside) .name { stroke: none; }
+.jf-stage.atlas .hub .name { font-weight: 700; }
+.jf-stage.atlas .node.unlinked:not(.picked, .preview) { color: #65837b; }
+.jf-stage.atlas .node.unlinked:not(.picked, .preview) .mark { fill: none; }
+.jf-stage.atlas .unlinked .rim { stroke-width: 2; }
+.jf-stage.atlas.overview .wire { stroke-width: 1.6; opacity: .6; }
+.jf-stage.atlas.overview .wire.far { stroke-width: 1.2; opacity: .16; }
+.jf-stage.atlas.overview .wire.partial { opacity: .38; }
+.jf-stage.atlas.overview .wire.far.partial { opacity: .13; }
+.jf-stage.atlas.overview .wire-hit { stroke-width: 6; }
+.jf-stage.atlas.overview .wire.strong { stroke-width: 2.75; opacity: .96; }
+.jf-stage.atlas.overview .wire.dim { opacity: .08; }
+.jf-stage.atlas.overview .relation:is(:hover, :focus-visible) .wire { opacity: 1; stroke-width: 3.4; }
+.jf-stage.atlas.overview .node .halo { vector-effect: non-scaling-stroke; stroke-width: 1.5; }
+.jf-stage.atlas.overview .hub .rim { stroke-width: 2.1; stroke-opacity: .79; }
+.jf-stage.atlas.overview .node:not(.hub) .rim { stroke-width: 2.5; }
+.jf-stage.atlas.group-map .wire { vector-effect: non-scaling-stroke; }
+.jf-stage.atlas.group-map .wire:not(.dim, .strong) { opacity: .67; stroke-width: 1.45; }
+.jf-stage.atlas.group-map.overview .wire:not(.dim, .strong) { opacity: .54; stroke-width: 1.2; }
+.jf-stage.atlas.group-map .wire.strong:not(.dim) { opacity: .88; stroke-width: 1.8; }
+.jf-stage.atlas.group-map .wire[data-stem]:not(.dim) { opacity: .29; stroke-width: 1; }
+.jf-stage.atlas.group-map .wire[data-stem].strong:not(.dim) { opacity: .48; stroke-width: 1.15; }
+.jf-stage.atlas.group-map .relation:is(:hover, :focus-visible) .wire:not(.dim) { opacity: 1; stroke-width: 2.6; }
+.jf-stage .district-frame{fill:currentColor;fill-opacity:.038;stroke:currentColor;stroke-opacity:.42;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.jf-stage .district-rule{stroke:currentColor;stroke-opacity:.22;vector-effect:non-scaling-stroke;pointer-events:none}
+.jf-stage .district-head,.jf-stage.framed .node{cursor:pointer}
+.jf-stage.atlas .node text.portal{cursor:pointer;fill:#165e50;pointer-events:bounding-box}
+.jf-stage.atlas .node text.portal:hover{fill:var(--jf-red);text-decoration:underline}
+.jf-stage.framed .node.seal .name{font-family:var(--serif);fill:#fffaf0;stroke:none}
+.jf-stage.framed .node.seal .mark{fill:var(--jf-red)}
+.jf-stage.framed.atlas .wire:not(.dim){opacity:.72;stroke-width:1.55;vector-effect:non-scaling-stroke}
+.jf-stage.framed.atlas .wire.strong:not(.dim){opacity:.92;stroke-width:1.9}
+.jf-stage .district-head text{fill:color-mix(in srgb,currentColor 68%,var(--jf-ink));pointer-events:none}
+.jf-stage .district-name{font-family:var(--serif);font-weight:700}
+.jf-stage .district-count{font-variant-numeric:tabular-nums}
+.jf-stage .district:is(.current,:hover,:focus-within) .district-frame{fill-opacity:.067;stroke-opacity:.9;stroke-width:1.6}
+.jf-stage .district-head:focus-visible{outline:2px solid var(--jf-jade);outline-offset:-4px}
+.jf-stage.framed .relation[data-between=true]:not(.traced,:hover,:focus-visible) .wire{opacity:.17}
+.jf-stage.framed .relation.traced .wire:not(.dim){stroke-width:1.6;opacity:.58;vector-effect:non-scaling-stroke}
+.jf-stage.framed .relation[data-between=true]:is(:hover,:focus-visible) .wire{opacity:1;stroke-width:2.5}
+.jf-stage.framed .node.representative .name{font-weight:700}
+.jf-stage.framed .node.representative .halo{opacity:.64;stroke-width:1.1;vector-effect:non-scaling-stroke}
+@media (forced-colors: active) {
+  .jf-stage .node:focus-visible .halo, .jf-stage .zone:focus-within .zone-frame { stroke: Highlight; }
+}

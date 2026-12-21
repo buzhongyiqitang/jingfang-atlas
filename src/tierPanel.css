@@ -1,0 +1,8 @@
+.rank-panel{background:#f1f5ef;border-left:3px solid var(--jade);padding:9px 14px 12px;margin-bottom:14px;font:15px/1.75 var(--sans);color:var(--ink);overflow-wrap:anywhere}
+.rank-caption,.rank-more>div{display:flex;align-items:center;justify-content:space-between;gap:4px 6px;flex-wrap:wrap}
+.rank-caption strong{font:700 18px/1.45 var(--nodefont)}.rank-caption button{font-size:14px;padding:0;color:#205949;min-height:36px}.rank-caption svg{width:15px;height:15px}
+.rank-path{margin:6px 0 4px;position:relative}.rank-path>div{display:flex;align-items:baseline;gap:9px;position:relative}
+.rank-path b{display:inline-grid;background:#e1ebe4;place-items:center;border:1px solid #bfd4c8;border-radius:50%;width:21px;height:21px;flex:none;font:500 13px/1 var(--nodefont);z-index:1;color:#205949}
+.rank-path>div:not(:last-child)::after{content:'';position:absolute;left:10px;border-left:1px dashed #97b3a4;top:17px;height:100%}
+.rank-path>div>span{min-width:0}.rank-path button,.rank-more button{padding:0;min-height:30px;max-width:100%;color:#206250;font:500 15px/1.6 var(--nodefont);white-space:normal;text-align:left}.rank-path button:hover,.rank-more button:hover{text-decoration:underline}.rank-more summary{cursor:pointer;font-size:14px;color:#486058;padding-block:5px}
+.rank-guide{font:15px/1.7 var(--sans)}.rank-guide details{margin-top:12px;border-top:1px solid var(--line)}.rank-guide table{border-collapse:collapse;width:100%;font-size:13px;background:var(--paper);margin:8px 0}.rank-guide td,.rank-guide th{border-bottom:1px solid var(--line);padding:6px;text-align:right}.rank-guide :is(td,th):first-child{text-align:left}.rank-hint{font-size:13px;color:var(--muted)}

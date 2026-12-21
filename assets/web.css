@@ -1,0 +1,3 @@
+.head-save{color:var(--jade)}
+@media(min-width:1150px){.head-save{width:auto;gap:6px;padding-inline:10px}.head-save:after{content:'下载工程'}}
+@media(max-width:490px){.app-status #counts{min-width:0;overflow:hidden;text-overflow:ellipsis}.app-status #saveState{flex:none}}

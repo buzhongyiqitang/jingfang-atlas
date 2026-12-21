@@ -1,0 +1,28 @@
+.strata-root { position:absolute; inset:0; overflow:hidden; background:#101e27; color:#eff3e9; font:14px/1.4 var(--ln-ui,'Microsoft YaHei',sans-serif); }
+.strata-canvas { display:block; width:100%; height:100%; touch-action:none; cursor:default; }
+.strata-canvas[data-pan=false].has-point:not(:active) { cursor:pointer; }
+.strata-canvas[data-pan=true] { cursor:grab; }
+.strata-canvas:active { cursor:grabbing; }
+.strata-layers { position:absolute; left:12px; top:12px; max-height:calc(100% - 24px); display:flex; flex-direction:column; overflow:auto; padding:3px; border-radius:6px; background:#152731dc; border:1px solid #324752; scrollbar-width:thin; }
+.strata-root .strata-layers button { display:flex; justify-content:flex-start; align-items:center; gap:8px; box-sizing:border-box; min-height:44px; padding:0 10px; border:0; border-radius:4px; font:13px/1.4 var(--ln-ui,'Microsoft YaHei',sans-serif); color:#eff3e9; background:none; cursor:pointer; }
+.strata-layers button::before { content:''; width:12px; height:5px; border-radius:50%; border:1px solid var(--plate); background:color-mix(in srgb,var(--plate) 18%,transparent); }
+.strata-root .strata-layers button[aria-pressed=true] { color:#ffbc88; background:#354144; }
+.strata-root .strata-layers button:hover { background:#203c36; }
+.strata-root :focus-visible { outline:2px solid #ffbc88; outline-offset:-2px; }
+.strata-keys { position:absolute; right:12px; top:12px; }
+.strata-root .strata-keys button { position:absolute; right:0; top:0; width:1px; height:1px; min-width:0; min-height:0; border:0; padding:0; overflow:hidden; white-space:nowrap; clip-path:inset(50%); }
+.strata-root .strata-keys button:focus-visible { width:auto; height:44px; max-width:65vw; padding:0 12px; clip-path:none; background:#152731; color:#eff3e9; text-overflow:ellipsis; }
+.strata-layers:empty { display:none; }
+.strata-empty { position:absolute; inset:0; display:grid; place-items:center; color:#b0c7cb; pointer-events:none; }
+.strata-root{background:radial-gradient(ellipse 70% 80% at 48% 45%,#162c40 0%,#0e1e2e 52%,#091624 100%)}
+.strata-root .strata-tray-name{position:absolute;left:0;top:0;pointer-events:none;padding:6px 10px;font-size:12px;line-height:15px;letter-spacing:.03em;color:#c8d9e7;white-space:nowrap;overflow:hidden}
+.strata-root .strata-layers{border-color:#344858;background:#112231ed;padding:4px}
+.strata-root .strata-layers button small{font:12px var(--ln-ui);color:#b6cddb;margin-left:auto;padding-left:6px;font-variant-numeric:tabular-nums}
+.strata-root .strata-layers button.current-plate{color:var(--plate);box-shadow:inset 2px 0 var(--plate)}
+.strata-root .strata-layers button:not(.strata-undated)+.strata-undated{border-top:1px solid #3a4e5e;margin-top:4px}
+.strata-root .strata-layers button.strata-undated:before{border-radius:2px;border-style:dashed}
+@container jf-lens (max-width:640px) {
+  .strata-layers { top:auto; left:4px; bottom:4px; max-width:calc(100% - 8px); flex-direction:row; }
+  .strata-root .strata-layers button { padding:0 4px; font-size:12px; justify-content:center; }
+  .strata-layers button::before { display:none; }
+}

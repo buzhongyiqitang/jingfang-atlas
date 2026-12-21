@@ -1,0 +1,136 @@
+#catalogReader {
+  --rd-pad: clamp(16px, 2vw, 28px);
+  width: min(1180px, 96vw);
+  height: min(840px, 92dvh);
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#catalogReader[open] {display: grid; grid-template-rows: auto minmax(0, 1fr)}
+#catalogReader button {min-height: 44px; min-width: 44px}
+#catalogReader :is(button, #readerContent):focus-visible {outline: 2px solid var(--jade); outline-offset: -2px}
+#catalogReader .rd-bar, #catalogReader .rd-field, #readerHead {display: flex; align-items: center; gap: 12px}
+#catalogReader .rd-bar {padding: 8px 12px 8px var(--rd-pad); border-bottom: 1px solid var(--line)}
+#readerTitle {font-size: 22px}
+#readerCount {margin-right: auto; font-size: 14px; color: var(--muted)}
+#catalogReader [data-reader-action=index] {display: none}
+#catalogReader :is([data-reader-action=index], [data-reader-action=back], [data-reader-action=reset]) {color: var(--jade)}
+#catalogReader [data-reader-action=close] .ico {width: 24px; height: 24px}
+#catalogReader .rd-body {display: grid; grid-template-columns: clamp(264px, 27%, 320px) minmax(0, 1fr); min-height: 0}
+#catalogReader :is(.rd-index, .rd-sheet) {display: flex; flex-direction: column; min-width: 0; min-height: 0}
+#catalogReader .rd-index {background: var(--paper); border-right: 1px solid var(--line)}
+#catalogReader .rd-field {
+  flex: none; min-height: 44px; gap: 4px; margin: 16px; padding: 0 12px;
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--round); color: var(--muted);
+}
+#catalogReader .rd-field:focus-within {outline: 2px solid var(--jade); outline-offset: -1px}
+#readerQuery {color: var(--ink); font-size: 16px}
+#readerQuery::placeholder {color: var(--muted)}
+#readerList, #readerContent {flex: 1; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line)}
+#readerList [data-reader-n], #readerContent [data-reader-jump] {
+  justify-content: flex-start; text-align: left; gap: 8px; padding: 8px;
+  font: 500 16px/1.5 var(--nodefont); min-width: 0;
+}
+#readerList [data-reader-n] {width: 100%; padding: 10px 16px; border-bottom: 1px solid var(--line); border-radius: 0}
+#catalogReader [data-reader-n][aria-current] {background: var(--tint); box-shadow: inset 3px 0 var(--red); font-weight: 700}
+#catalogReader [aria-current] small {color: var(--red)}
+#readerList small, #readerContent button small {min-width: 4ch; font-variant-numeric: tabular-nums}
+#catalogReader .rd-empty {display: grid; justify-items: center; gap: 8px; padding: 32px 8px; color: var(--muted)}
+#readerHead {padding: 16px var(--rd-pad); flex-wrap: wrap; max-height: 55%; overflow: auto; flex: none}
+#readerHead .rd-heading {flex: 1 1 216px; min-width: 0}
+#readerHead small::before {content: ''; display: inline-block; width: 20px; margin-right: 8px; vertical-align: middle; border-top: 2px solid var(--red)}
+#readerName {font: 700 28px/1.4 var(--serif); margin: 4px 0 0; outline: none}
+#readerHead .rd-actions {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px}
+#readerHead button {border: 1px solid var(--line); padding: 0 12px}
+#readerHead [data-reader-action=reveal] {background: var(--ink); color: var(--white); border-color: transparent}
+#readerHead [data-reader-action=reveal]:hover {background: var(--jade)}
+#readerHead [data-reader-action=reveal]:focus-visible {outline-color: var(--white); outline-offset: -4px}
+#readerHead [data-reader-action^=add] {background: var(--tint); border-color: transparent; color: var(--ink)}
+#readerHead [data-reader-action^=add]:hover {color: var(--white); background: var(--jade)}
+#readerContent {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 332px), 1fr));
+  align-content: start; gap: 24px; padding: 20px var(--rd-pad) 28px;
+}
+#readerContent .rd-column {display: flex; flex-direction: column; gap: 24px}
+#readerContent .rd-empty {grid-column: 1 / -1}
+#readerContent h4 {
+  display: flex; gap: 8px; align-items: baseline; padding-bottom: 8px; margin: 0;
+  font: 700 16px/1.5 var(--sans); color: var(--jade); border-bottom: 1px solid var(--line);
+}
+#readerContent [data-reader-group=stem] h4, #readerContent [data-reader-group=based] h4 {color: var(--ink)}
+#readerContent .rd-relation {
+  display: grid; grid-template-columns: 1fr minmax(0, max-content) auto; align-items: center;
+  gap: 8px; padding-block: 2px; border-bottom: 1px dotted var(--line);
+}
+#readerContent [data-reader-jump] {padding-inline: 0 4px; white-space: normal}
+#readerContent [data-reader-jump]:hover span {text-decoration: underline; text-underline-offset: 4px}
+#readerContent .rd-kind {color: var(--muted); max-width: 7em; font-size: 14px}
+#readerContent [data-reader-action=editEdge] {padding: 0 8px; color: var(--jade)}
+.sheet-tabs [data-tab=关系]:has(.compare-shortcut) {flex-direction: column; gap: 0; line-height: 1.25}
+.sheet-tabs .compare-shortcut {color: var(--jade); font-size: 13px; line-height: 1.35}
+.comparison-section {grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere}
+.sheet-content .comparison-section {margin: -4px 0 12px}
+.comparison-section h3, #readerContent .comparison-section h4 {
+  display: flex; align-items: center; gap: 8px; padding: 0; color: var(--jade); border: none;
+}
+.comparison-section button {min-width: 44px; min-height: 44px; white-space: normal; padding: 4px; color: var(--jade)}
+.comparison-section [data-act=compare] {margin-left: auto; gap: 4px; font-weight: 600}
+.comparison-section [data-remove-comparison] {color: var(--muted)}
+.comparison-section [data-remove-comparison]:hover {color: var(--red)}
+.sheet-comparison, .rd-comparison {
+  display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center;
+  border-top: 1px dashed var(--line); padding-block: 4px;
+}
+.comparison-section .comparison-jump {
+  min-width: 0; padding-left: 0; justify-content: flex-start; text-align: left;
+  color: var(--ink); font: 600 16px/1.5 var(--nodefont);
+}
+.comparison-section .comparison-jump span {min-width: 0}
+.comparison-jump:hover span {text-decoration: underline; text-underline-offset: 4px}
+.comparison-section .comparison-note {
+  grid-row: 2; grid-column: 1 / -1; display: block; text-align: left; padding: 4px 8px;
+  background: var(--paper); color: var(--ink); font: 400 15px/1.65 var(--sans);
+}
+.comparison-note span {font-weight: 600; font-size: 14px; color: var(--jade)}
+.comparison-note:hover span {text-decoration: underline; text-underline-offset: 4px}
+.comparison-restore summary {color: var(--muted); font: 14px/44px var(--sans); cursor: pointer}
+@media(min-width: 980px) {
+  .rd-comparison {grid-template-columns: minmax(0, 25%) minmax(0, 1fr) auto auto}
+  .rd-comparison .comparison-note {grid-column: 2; grid-row: 1; margin-inline: 4px 8px}
+}
+@media(max-width: 900px) {
+  #readerHead .rd-actions {width: 100%}
+  #readerHead .rd-actions button {padding-inline: 4px; gap: 4px}
+}
+@media(max-width: 1050px) {
+  #readerContent {grid-template-columns: minmax(0, 1fr)}
+  #readerContent .rd-column {display: contents}
+  #readerContent [data-reader-group=down], #readerContent [data-reader-group=based] {order: 1}
+}
+@media(max-width: 760px) {
+  #catalogReader {width: 100vw; height: 100dvh; border: 0; border-radius: 0}
+  #catalogReader .rd-bar {padding: 4px 8px; gap: 4px}
+  #readerTitle {font-size: 18px; margin: 0 8px}
+  #catalogReader .rd-body {grid-template-columns: minmax(0, 1fr)}
+  #catalogReader[data-pane=index] .rd-sheet, #catalogReader[data-pane=index] [data-reader-action=back],
+  #catalogReader[data-pane=record] .rd-index, #catalogReader[data-pane=record] #readerCount {display: none}
+  #catalogReader[data-pane=record] [data-reader-action=index] {display: inline-flex}
+  #catalogReader[data-pane=record] #readerTitle {margin-right: auto}
+  #catalogReader .rd-index {border-right: 0}
+  #catalogReader .rd-field kbd {display: none}
+  #readerHead {padding-block: 12px; gap: 8px}
+  #readerName {font-size: 24px}
+  #readerContent {gap: 16px; padding-block: 16px max(20px, env(safe-area-inset-bottom))}
+}
+@media(max-width: 440px) {
+  #catalogReader .rd-bar button {padding-inline: 6px; gap: 4px}
+  #readerHead .rd-actions {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  #readerContent .rd-relation {gap: 4px}
+  #readerContent [data-reader-action=editEdge] {padding: 0 4px}
+  #readerContent .rd-kind {max-width: 5em; font-size: 13px}
+}
+@media(prefers-reduced-motion: reduce) {
+  #catalogReader[open], #catalogReader button {animation: none; transition: none}
+}
