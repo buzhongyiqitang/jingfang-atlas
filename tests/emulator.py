@@ -2,7 +2,6 @@
 from pathlib import Path
 import re
 import json
-import shlex
 import subprocess
 import time
 from xml.etree import ElementTree as xml
@@ -64,16 +63,19 @@ def app_search():
     tap('搜索')
 
 def project_file():
-    listing = shell('find','/storage/emulated/0','-maxdepth','3','-type','f','2>/dev/null','||','true')
-    paths=[p for p in listing.splitlines() if 'jfgraph' in p.lower() or p.endswith('.bin')]
-    for path in paths:
-        if not path.startswith('/storage/emulated/0/') or '/Android/' in path: continue
-        raw=adb('exec-out','cat',shlex.quote(path))
-        if not raw.startswith(b'{') or not raw.rstrip().endswith(b'}'): continue
-        data=json.loads(raw)
-        assert len(data['catalog']['nodes'])==625 and sum(bool(r['analysis']) for r in data['catalog']['nodes'])==446
-        print('saved',path,len(raw))
-        return path.split('/')[-1]
+    name='经典经方库.jfgraph'
+    path='/sdcard/Download/'+name
+    if name not in shell('ls','-1','/sdcard/Download').splitlines(): return None
+    # 通过 adb 的文件传输协议取二进制内容，文件名不经过设备 shell 转义。
+    dest=out/'saved.jfgraph'
+    adb('pull',path,str(dest))
+    raw=dest.read_bytes()
+    if not raw.endswith(b'}'): return None
+    data=json.loads(raw)
+    assert len(data['catalog']['nodes'])==625 and sum(bool(r['analysis']) for r in data['catalog']['nodes'])==446
+    assert data==json.loads((Path('dist')/name).read_bytes())
+    print('saved',path,len(raw))
+    return name
 
 adb('wait-for-device',timeout=150)
 assert shell('getprop','ro.kernel.qemu')=='1' or shell('getprop','ro.boot.qemu')=='1'
@@ -114,7 +116,8 @@ try:
     tap('打开工程或导入备份')
     until(lambda:'documentsui' in shell('dumpsys','activity','activities').lower())
     capture('open')
-    tap(name)
+    item=until(lambda:locate(name) or locate(Path(name).stem))
+    shell('input','tap',*map(str,item))
     until(lambda:locate('松墨画布'))
     until(lambda:locate('全库总图'))
     capture('reopen')
