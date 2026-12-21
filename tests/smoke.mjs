@@ -222,7 +222,10 @@ async function checkAreas() {
   };
   await action('折叠'); assert.equal(await q('#stage .zone.collapsed').count(),1);
   await action('展开'); assert.deepEqual(await pos(),initial);
-  await action('解散区域'); await click('#accept'); assert.equal(await title.count(),0);
+  await action('解散区域'); await click('#accept');
+  // 浏览器异步派发 dialog 的 close 事件，区域在该回调之后才从画布移除。
+  await title.waitFor({state:'detached'});
+  assert.equal(await title.count(),0);
   assert.deepEqual(await wires(),before);
   await key('Control+z'); await title.waitFor();
   await group(205); assert.equal(await title.count(),0);
